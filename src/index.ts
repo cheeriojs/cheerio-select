@@ -98,14 +98,17 @@ function filterByPosition(
         }
         case "nth":
         case "eq": {
-            return Number.isFinite(position) &&
-                Math.abs(position) < elements.length
-                ? [
-                      elements[
-                          // eslint-disable-next-line unicorn/no-unsafe-property-key -- The numeric positional index is guarded by finite and bounds checks.
-                          position < 0 ? elements.length + position : position
-                      ],
-                  ]
+            const index = position < 0 ? elements.length + position : position;
+            /*
+             * As in jQuery, only an exact integer reaches the first element from
+             * the end. Other indices keep their integer-prefix reading, so
+             * `:eq(-1.5)` is still `:eq(-1)`.
+             */
+            return index >= 0 &&
+                index < elements.length &&
+                (position !== -elements.length || Number(data) === position)
+                ? // eslint-disable-next-line unicorn/no-unsafe-property-key -- The index is in bounds.
+                  [elements[index]]
                 : [];
         }
         case "gt": {
