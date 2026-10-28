@@ -50,6 +50,16 @@ describe("index", () => {
         `);
     });
 
+    it("should select the first element with :eq(-length)", () => {
+        const dom = parseDocument("<p>First<p>Second");
+        expect(select("p:eq(-2)", dom)).toStrictEqual([dom.children[0]]);
+    });
+
+    it("should select nothing with a fractional :eq(-length)", () => {
+        const dom = parseDocument("<p>First<p>Second");
+        expect(select("p:eq(-2.5)", dom)).toHaveLength(0);
+    });
+
     it("should support traversal-first queries", () => {
         const dom = parseDocument("<p class=a><p class=b>");
         const [a, b] = dom.children;
