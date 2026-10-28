@@ -452,13 +452,13 @@ function find(
 }
 
 /**
- * Get the passed nodes, followed by their next siblings, visiting each
+ * Get each passed node, followed by its next siblings, visiting each
  * sibling once.
  * @param root Node(s) to add the next siblings of.
  */
 function appendNextSiblings(root: AnyNode | AnyNode[]): AnyNode[] {
     const nodes = Array.isArray(root) ? root : [root];
-    const result = [...nodes];
+    const result: AnyNode[] = [];
     const seen = nodes.length > 1 ? new Set<AnyNode>() : undefined;
 
     for (const node of nodes) {
@@ -469,7 +469,7 @@ function appendNextSiblings(root: AnyNode | AnyNode[]): AnyNode[] {
             sibling = sibling.next
         ) {
             seen?.add(sibling);
-            if (sibling !== node && isTag(sibling)) {
+            if (sibling === node || isTag(sibling)) {
                 result.push(sibling);
             }
         }

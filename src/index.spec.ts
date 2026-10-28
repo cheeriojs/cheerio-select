@@ -157,7 +157,7 @@ describe("index", () => {
         expect(select("p:odd + p:eq(3)", dom, {}, 1)).toHaveLength(1);
     });
 
-    describe("sibling combinators after positionals", () => {
+    describe("sibling combinators", () => {
         const dom = parseDocument(
             '<ul><li id="a" class="x"><li id="b"><li id="c"><li id="d"></ul>',
         );
@@ -174,6 +174,15 @@ describe("index", () => {
 
         it("should apply following positionals to the siblings", () => {
             expect(ids(select("li:first + li:last", dom))).toStrictEqual(["b"]);
+        });
+
+        it("should keep document order for following positionals", () => {
+            expect(ids(select("li:odd ~ li:first", dom))).toStrictEqual(["c"]);
+        });
+
+        it("should return relative sibling matches in document order", () => {
+            const [a, , c] = select("li", dom);
+            expect(ids(select("~ li", [a, c]))).toStrictEqual(["b", "c", "d"]);
         });
 
         it("should support compound selectors before the combinator", () => {
