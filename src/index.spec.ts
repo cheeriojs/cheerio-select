@@ -2,6 +2,10 @@ import type { Element } from "domhandler";
 import { parseDocument } from "htmlparser2";
 import { filter, is, select, some } from "./";
 
+function ids(elements: Element[]) {
+    return elements.map((element) => element.attribs["id"]);
+}
+
 describe("index", () => {
     it("should find elements", () => {
         const dom = parseDocument("<div><p>First<p>Second");
@@ -186,6 +190,12 @@ describe("index", () => {
                 `div:first > ${":not(:first, ".repeat(depth)}:last${")".repeat(depth)}`,
             ["c"],
         ],
+        [
+            "in a positional :not argument with a traversal",
+            (depth: number) =>
+                `p:gt(0):not(div p${":not(b".repeat(depth - 1)}${")".repeat(depth - 1)}:first)`,
+            ["c"],
+        ],
     ])(
         "should throw for :not nested deeper than 128 levels %s",
         (_name, nest, expected) => {
@@ -222,6 +232,75 @@ describe("index", () => {
         expect(select("p:lt(-15)", dom, {}, 2)).toHaveLength(0);
 
         // Should not use the limit for positionals before the end of the selector
-        expect(select("p:odd + p:eq(5)", dom, {}, 1)).toHaveLength(1);
+        expect(select("p:odd + p:eq(3)", dom, {}, 1)).toHaveLength(1);
+    });
+
+    describe("sibling combinators after positionals", () => {
+        const dom = parseDocument(
+            '<ul><li id="a" class="x"><li id="b"><li id="c"><li id="d"></ul>',
+        );
+
+        it("should only match siblings of the filtered elements", () => {
+            expect(ids(select("li:first + li", dom))).toStrictEqual(["b"]);
+            expect(ids(select("li:first + li + li", dom))).toStrictEqual(["c"]);
+            expect(ids(select("li:not(li:first + li)", dom))).toStrictEqual([
+                "a",
+                "c",
+                "d",
+            ]);
+        });
+
+        it("should apply following positionals to the siblings", () => {
+            expect(ids(select("li:first + li:last", dom))).toStrictEqual(["b"]);
+        });
+
+        it("should apply a positional not after +, ~, > or another positional to the elements found", () => {
+            expect(
+                ids(select("li:first + li:not([id]:first)", dom)),
+            ).toStrictEqual([]);
+            expect(
+                ids(select("li:first ~ li:not([id]:first)", dom)),
+            ).toStrictEqual(["c", "d"]);
+            expect(
+                ids(select("ul:first > li:not([id]:first)", dom)),
+            ).toStrictEqual(["b", "c", "d"]);
+            expect(
+                ids(select("li:first ~ li:not(ul:first > li)", dom)),
+            ).toStrictEqual(["b", "c", "d"]);
+            expect(
+                ids(select("li:first ~ li:not(:not(ul:first > li))", dom)),
+            ).toStrictEqual([]);
+            expect(
+                ids(select("li:eq(1) ~ li:not(li + li:first)", dom)),
+            ).toStrictEqual(["d"]);
+            expect(
+                ids(select("li:first:not(ul:first > li) ~ li", dom)),
+            ).toStrictEqual(["b", "c", "d"]);
+
+            const [a, b, c, d] = select("li", dom);
+            expect(
+                ids(filter("li:odd:not(ul > li:eq(1))", [a, c, d, b])),
+            ).toStrictEqual(["c"]);
+            expect(
+                ids(filter("li:gt(0):not(:first + li)", [d, c, b, a])),
+            ).toStrictEqual(["c", "b", "a"]);
+
+            const nested = parseDocument(
+                '<ul><li id="a"><ul><li id="a1"></li></ul></li><li id="b"></li></ul>',
+            );
+            expect(
+                ids(select("ul:first > li:not(ul > li:eq(1))", nested)),
+            ).toStrictEqual(["a"]);
+        });
+
+        it("should not evaluate a positional not argument past a limit of 0", () => {
+            expect(
+                ids(select("li:first:not(ul > :foo:lt(0))", dom)),
+            ).toStrictEqual(["a"]);
+        });
+
+        it("should support compound selectors before the combinator", () => {
+            expect(ids(select("li:first.x + li", dom))).toStrictEqual(["b"]);
+        });
     });
 });
