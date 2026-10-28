@@ -1,7 +1,11 @@
 src/index.spec.ts
   s_173ca9ea90a33e::t_a6e39d895c8ff9 41-42,57-61
+  s_173ca9ea90a33e::t_e090366fb73035 57-61
+  s_173ca9ea90a33e::t_2457185fa6b497 41-42
 src/index.ts
   s_173ca9ea90a33e::t_568d2cd22a7c6f 91-94,115-116
+  s_173ca9ea90a33e::t_056a391ffd3fe7 91,115-116
+  s_173ca9ea90a33e::t_1cf8eccee2198d 92-94
 ---
 {
   "schema_version": "authorship/3.0.0",
