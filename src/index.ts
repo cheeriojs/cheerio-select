@@ -86,10 +86,13 @@ function filterByPosition(
         typeof data === "string" ? Number.parseInt(data, 10) : Number.NaN;
 
     switch (filter) {
-        case "first":
-        case "lt": {
+        case "first": {
             // Already done in `getLimit`
             return elements;
+        }
+        case "lt": {
+            // Already done in `getLimit`, except for negative indices
+            return position < 0 ? elements.slice(0, position) : elements;
         }
         case "last": {
             return elements.length > 0
@@ -112,7 +115,8 @@ function filterByPosition(
                 : [];
         }
         case "gt": {
-            return Number.isFinite(position)
+            // `:gt(-1)` starts past the last element.
+            return Number.isFinite(position) && position !== -1
                 ? elements.slice(position + 1)
                 : [];
         }

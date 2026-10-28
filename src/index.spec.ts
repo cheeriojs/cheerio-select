@@ -43,9 +43,6 @@ describe("index", () => {
               <p>
                 First
               </p>,
-              <p>
-                Second
-              </p>,
             ]
         `);
     });
@@ -58,6 +55,11 @@ describe("index", () => {
     it("should select nothing with a fractional :eq(-length)", () => {
         const dom = parseDocument("<p>First<p>Second");
         expect(select("p:eq(-2.5)", dom)).toHaveLength(0);
+    });
+
+    it("should select nothing with :gt(-1)", () => {
+        const dom = parseDocument("<p>First<p>Second");
+        expect(select("p:gt(-1)", dom)).toHaveLength(0);
     });
 
     it("should support traversal-first queries", () => {
