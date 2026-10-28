@@ -2,6 +2,10 @@ import type { Element } from "domhandler";
 import { parseDocument } from "htmlparser2";
 import { filter, is, select, some } from "./";
 
+function ids(elements: Element[]) {
+    return elements.map((element) => element.attribs["id"]);
+}
+
 describe("index", () => {
     it("should find elements", () => {
         const dom = parseDocument("<div><p>First<p>Second");
@@ -150,6 +154,30 @@ describe("index", () => {
         expect(select("p:lt(5)", dom, {}, 6)).toHaveLength(5);
 
         // Should not use the limit for positionals before the end of the selector
-        expect(select("p:odd + p:eq(5)", dom, {}, 1)).toHaveLength(1);
+        expect(select("p:odd + p:eq(3)", dom, {}, 1)).toHaveLength(1);
+    });
+
+    describe("sibling combinators after positionals", () => {
+        const dom = parseDocument(
+            '<ul><li id="a" class="x"><li id="b"><li id="c"><li id="d"></ul>',
+        );
+
+        it("should only match siblings of the filtered elements", () => {
+            expect(ids(select("li:first + li", dom))).toStrictEqual(["b"]);
+            expect(ids(select("li:first + li + li", dom))).toStrictEqual(["c"]);
+            expect(ids(select("li:not(li:first + li)", dom))).toStrictEqual([
+                "a",
+                "c",
+                "d",
+            ]);
+        });
+
+        it("should apply following positionals to the siblings", () => {
+            expect(ids(select("li:first + li:last", dom))).toStrictEqual(["b"]);
+        });
+
+        it("should support compound selectors before the combinator", () => {
+            expect(ids(select("li:first.x + li", dom))).toStrictEqual(["b"]);
+        });
     });
 });
