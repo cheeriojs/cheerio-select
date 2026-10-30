@@ -310,107 +310,112 @@ function findFilterElements(
     shouldQueryForSelector: boolean,
     totalLimit: number,
 ): Element[] {
-    const filterIndex = selector.findIndex(isFilter);
-    const sub = selector.slice(0, filterIndex);
-    const filter = selector[filterIndex] as CheerioSelector;
-    // If we are at the end of the selector, we can limit the number of elements to retrieve.
-    const partLimit =
-        selector.length - 1 === filterIndex
-            ? totalLimit
-            : Number.POSITIVE_INFINITY;
-
-    /*
-     * Set the number of elements to retrieve.
-     * Eg. for :first, we only have to get a single element.
-     */
-    const limit = getLimit(filter.name, filter.data, partLimit);
-
-    if (limit === 0) return [];
-
-    /*
-     * Skip `findElements` call if our selector starts with a positional
-     * pseudo.
-     */
-    const elementsNoLimit =
-        sub.length === 0 && !Array.isArray(root)
-            ? DomUtils.getChildren(root).filter(isTag)
-            : sub.length === 0
-              ? (Array.isArray(root) ? root : [root]).filter(isTag)
-              : shouldQueryForSelector || sub.some(isTraversal)
-                ? findElements(root, [sub], options, limit)
-                : filterElements(root, [sub], options);
-
-    const elements = elementsNoLimit.slice(0, limit);
-
-    const result = filterByPosition(
-        filter.name,
-        elements,
-        filter.data,
-        options,
-    );
-
-    if (result.length === 0 || selector.length === filterIndex + 1) {
-        return result;
+    let lastTraversalIndex = selector.length - 1;
+    while (
+        lastTraversalIndex >= 0 &&
+        !isTraversal(selector[lastTraversalIndex])
+    ) {
+        lastTraversalIndex--;
     }
 
-    const remainingSelector = selector.slice(filterIndex + 1);
-    const hasRemainingTraversal = remainingSelector.some(isTraversal);
-    let context = result;
+    for (let start = 0; ; ) {
+        let filterIndex = start;
+        while (
+            filterIndex < selector.length &&
+            !isFilter(selector[filterIndex])
+        ) {
+            filterIndex++;
+        }
 
-    if (hasRemainingTraversal) {
-        const next = remainingSelector.find(
-            (token) => isTraversal(token) || isFilter(token),
+        const sub = selector.slice(start, filterIndex);
+
+        if (start > 0 && sub.length > 0 && isTraversal(sub[0])) {
+            // Avoid a traversal-first selector error.
+            sub.unshift(UNIVERSAL_SELECTOR);
+        }
+
+        const filter = selector[filterIndex] as CheerioSelector | undefined;
+        // If we are at the end of the selector, we can limit the number of elements to retrieve.
+        const partLimit =
+            selector.length - 1 === filterIndex
+                ? totalLimit
+                : Number.POSITIVE_INFINITY;
+
+        /*
+         * Set the number of elements to retrieve.
+         * Eg. for :first, we only have to get a single element.
+         */
+        const limit = filter
+            ? getLimit(filter.name, filter.data, partLimit)
+            : totalLimit;
+
+        if (filter && limit === 0) return [];
+
+        /*
+         * Skip `findElements` call if our selector starts with a positional
+         * pseudo.
+         */
+        const elementsNoLimit =
+            sub.length === 0 && !Array.isArray(root)
+                ? DomUtils.getChildren(root).filter(isTag)
+                : sub.length === 0
+                  ? (Array.isArray(root) ? root : [root]).filter(isTag)
+                  : shouldQueryForSelector || sub.some(isTraversal)
+                    ? findElements(root, [sub], options, limit)
+                    : filterElements(root, [sub], options);
+
+        if (!filter) return elementsNoLimit;
+
+        const elements = elementsNoLimit.slice(0, limit);
+
+        const result = filterByPosition(
+            filter.name,
+            elements,
+            filter.data,
+            options,
         );
 
-        if (
-            next?.type === SelectorType.Sibling ||
-            next?.type === SelectorType.Adjacent
-        ) {
-            // If we have a sibling traversal, we need to also look at the siblings.
-            context = DomUtils.removeSubsets(
-                appendNextSiblings(result),
-            ) as Element[];
+        if (result.length === 0 || selector.length === filterIndex + 1) {
+            return result;
         }
 
-        if (isTraversal(remainingSelector[0])) {
-            // Avoid a traversal-first selector error.
-            remainingSelector.unshift(UNIVERSAL_SELECTOR);
+        start = filterIndex + 1;
+        root = result;
+
+        if (lastTraversalIndex > filterIndex) {
+            let next = start;
+            while (!(isTraversal(selector[next]) || isFilter(selector[next]))) {
+                next++;
+            }
+
+            const { type } = selector[next];
+            if (
+                type === SelectorType.Sibling ||
+                type === SelectorType.Adjacent
+            ) {
+                // If we have a sibling traversal, we need to also look at the siblings.
+                root = DomUtils.removeSubsets(
+                    appendNextSiblings(result),
+                ) as Element[];
+            }
+
+            options = {
+                ...options,
+                // Avoid absolutizing the selector
+                relativeSelector: false,
+                /*
+                 * Add a custom root func, so traversals start from the filtered
+                 * elements only, not from siblings added to the context.
+                 */
+                rootFunc: (element: Element) => result.includes(element),
+            };
+        } else if (options.rootFunc && options.rootFunc !== boolbase.trueFunc) {
+            options = { ...options, rootFunc: boolbase.trueFunc };
         }
 
-        options = {
-            ...options,
-            // Avoid absolutizing the selector
-            relativeSelector: false,
-            /*
-             * Add a custom root func, so traversals start from the filtered
-             * elements only, not from siblings added to the context.
-             */
-            rootFunc: (element: Element) => result.includes(element),
-        };
-    } else if (options.rootFunc && options.rootFunc !== boolbase.trueFunc) {
-        options = { ...options, rootFunc: boolbase.trueFunc };
+        // We only have to look for more elements when we see a traversal.
+        shouldQueryForSelector = false;
     }
-
-    /*
-     * If we have another filter, recursively call `findFilterElements`,
-     * with the `recursive` flag disabled. We only have to look for more
-     * elements when we see a traversal.
-     *
-     * Otherwise,
-     */
-    return remainingSelector.some(isFilter)
-        ? findFilterElements(
-              context,
-              remainingSelector,
-              options,
-              false,
-              totalLimit,
-          )
-        : hasRemainingTraversal
-          ? // Query existing elements to resolve traversal.
-            findElements(context, [remainingSelector], options, totalLimit)
-          : // If we don't have any more traversals, simply filter elements.
-            filterElements(context, [remainingSelector], options);
 }
 
 interface CompiledQuery {

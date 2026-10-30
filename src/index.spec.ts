@@ -144,6 +144,23 @@ describe("index", () => {
         ).toHaveLength(2);
     });
 
+    it("should support selectors with many positionals", () => {
+        const dom = parseDocument("<div><p>First<p>Second");
+        const [div] = dom.children as Element[];
+        const firsts = ":first".repeat(20_000);
+        expect(select(`p${firsts}`, dom)).toStrictEqual([div.children[0]]);
+        expect(select(`p${firsts} ~ p`, dom)).toStrictEqual([div.children[1]]);
+        expect(select(`p${":gt(-2)".repeat(20_000)}`, dom)).toStrictEqual([
+            div.children[1],
+        ]);
+    });
+
+    it("should support positional filters separated by traversals", () => {
+        const dom = parseDocument(`${"<div>".repeat(10_000)}<span id=target>`);
+        const result = select(`${"div:first > ".repeat(10_000)}span`, dom);
+        expect(ids(result)).toStrictEqual(["target"]);
+    });
+
     it("should support limit argument", () => {
         const dom = parseDocument("<p>Paragraph".repeat(10));
         expect(select("p:even", dom, {}, 1)).toHaveLength(1);
