@@ -1,0 +1,23 @@
+src/index.ts
+  s_cc5f3fa7669663::t_98fb8739b6fe26 348-417,439-442,444-487,489,496-535,560
+  s_cc5f3fa7669663::t_20177efb8a78de 418-438,443,488,490-495
+src/index.spec.ts
+  s_cc5f3fa7669663::t_768d5a53a292bc 96-97,245-282,301-374
+  s_cc5f3fa7669663::t_fe4a94df93156f 283-300
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d993e70dedf3c8a6633bdaf24554e25b2db8ec9d",
+  "prompts": {},
+  "sessions": {
+    "s_cc5f3fa7669663": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d4c38e9f-42b7-4d0b-88c5-bd88ed26e81e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
