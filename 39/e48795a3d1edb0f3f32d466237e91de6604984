@@ -1,0 +1,62 @@
+src/index.spec.ts
+  s_e38fbf86ef15a9::t_c6065b3b573be4 333-334,336-352,354-358,360-361,363-369
+  s_f575087c3caf0d::t_e9462513f1725c 353,359
+  s_e38fbf86ef15a9::t_d2f449940cf8f8 335
+  s_cc5f3fa7669663::t_768d5a53a292bc 96-97,245-255,259-266,274-292,370-376,403-446
+  s_e38fbf86ef15a9::t_d6f970debdb02e 256-258,267-273,312-313,318,320
+  s_cc5f3fa7669663::t_fe4a94df93156f 293-310
+  s_f575087c3caf0d::t_cfc02eca42e358 311,314-317,319,321-332,362,377-402
+src/index.ts
+  s_cc5f3fa7669663::t_98fb8739b6fe26 348-367,381-401,403-410,412,591,596,623,627-629,632-633,635-636,661
+  s_e38fbf86ef15a9::t_a57d77f5bbb76e 624-625
+  s_e38fbf86ef15a9::t_799827dbe81261 418-422,441,463,465
+  s_cc5f3fa7669663::t_eb7e0e3f6f5a24 368,380,484-486,488-493,496-501,503-509,582,584-590,592-595,597-615,621,626,630-631
+  s_e38fbf86ef15a9::t_dd943b6b5697e8 417,432,435-440,464,510
+  s_e38fbf86ef15a9::t_0aa9a75c38714e 423,426-427
+  s_e38fbf86ef15a9::t_3fe5d1a2e6774f 511,514-581,622
+  s_f575087c3caf0d::t_cefe8935360e54 737
+  s_f575087c3caf0d::t_0971d73af74f32 466
+  s_e38fbf86ef15a9::t_a70ac4a999025a 512-513
+  s_f575087c3caf0d::t_7e7b05d8abd4aa 738-753,755-757
+  s_f575087c3caf0d::t_31fdb8b583ac4b 369-371,376-379,402,411,487,494-495,502,617,619-620
+  s_f575087c3caf0d::t_878afc4cd76e2b 372-375,616
+  s_e38fbf86ef15a9::t_adc1b1cf9198ad 428-431,443-446,456-462
+  s_e38fbf86ef15a9::t_edd451f417674f 413-416
+  s_e38fbf86ef15a9::t_5eb8481e7abfda 583
+  s_f575087c3caf0d::t_64eff527249279 618
+  s_f575087c3caf0d::t_f26381bcdba814 754
+  s_e38fbf86ef15a9::t_17d0bbef1c5395 433-434,442,447-455,467-483,634
+  s_e38fbf86ef15a9::t_15cecddc4483dc 424-425
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "39e48795a3d1edb0f3f32d466237e91de6604984",
+  "prompts": {},
+  "sessions": {
+    "s_cc5f3fa7669663": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d4c38e9f-42b7-4d0b-88c5-bd88ed26e81e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    },
+    "s_e38fbf86ef15a9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9cba3d35-680d-4833-8464-1af9057eb033",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    },
+    "s_f575087c3caf0d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d12577db-4908-464d-8024-15a225b5941f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
