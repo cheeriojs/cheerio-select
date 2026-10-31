@@ -1,0 +1,24 @@
+src/index.spec.ts
+  s_cc5f3fa7669663::t_fe4a94df93156f 283-300
+  s_cc5f3fa7669663::t_768d5a53a292bc 96-97,245-282,301-374
+src/index.ts
+  s_cc5f3fa7669663::t_eb7e0e3f6f5a24 368-369,414-443,450-452,454-460,462-465,467-501,504-505,509-510,531-534
+  s_cc5f3fa7669663::t_20177efb8a78de 446
+  s_cc5f3fa7669663::t_98fb8739b6fe26 348-367,370-413,444-445,447-449,453,461,466,502-503,506-508,511-530,535-541,566
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4d983ad20afed5be4e3d9c62ef1a9653d543f651",
+  "prompts": {},
+  "sessions": {
+    "s_cc5f3fa7669663": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d4c38e9f-42b7-4d0b-88c5-bd88ed26e81e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
