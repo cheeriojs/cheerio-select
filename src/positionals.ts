@@ -39,16 +39,22 @@ export interface CheerioSelector extends PseudoSelector {
 /**
  * Check whether a selector token is a positional filter.
  * @param s Selector token to inspect.
+ * @param depth Number of `:not` selectors enclosing `s`.
  */
-export function isFilter(s: Selector): s is CheerioSelector {
+export function isFilter(s: Selector, depth = 0): s is CheerioSelector {
     if (s.type !== "pseudo") return false;
     if (filterNames.has(s.name)) return true;
-    if (s.name === "not" && Array.isArray(s.data)) {
-        // Only consider `:not` with embedded filters
-        return s.data.some((s) => s.some(isFilter));
-    }
+    if (s.name !== "not" || !Array.isArray(s.data)) return false;
+    if (depth >= 128) throw new Error("Selector nesting is too deep");
 
-    return false;
+    // Check every token, as evaluating the filter recurses into all of them.
+    let hasFilter = false;
+    for (const selector of s.data) {
+        for (const token of selector) {
+            if (isFilter(token, depth + 1)) hasFilter = true;
+        }
+    }
+    return hasFilter;
 }
 
 /**
