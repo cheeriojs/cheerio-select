@@ -1,0 +1,14 @@
+src/index.spec.ts
+  h_c09f8bd1046292 302
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fa5be338aea1c99618620144e1cdb9aebb6b183b",
+  "prompts": {},
+  "humans": {
+    "h_c09f8bd1046292": {
+      "author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
