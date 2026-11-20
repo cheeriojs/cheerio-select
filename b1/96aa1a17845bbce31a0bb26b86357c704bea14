@@ -1,0 +1,35 @@
+node_modules
+  s_7e298f5c961d65::t_ac27d43fd535b3 1
+package-lock.json
+  s_7e298f5c961d65::t_dcb68413032daf 19,23-24,30,572-574,588-597,601-603,618-620,635-637,652-654,669-671,689-691,709-711,729-731,749-751,766-768,2207-2209,2240-2242,2247-2250,2263,2269-2271,2275-2278,2294-2296,2300-2301,2316-2318,2322-2323,2334-2336,2351-2353,2357-2359,2376-2378,2390-2392,2396-2399,2418-2420,2425-2427,2442-2444,2448,3677-3679,3692,3713,4586-4588,6983-6985,6989-6992
+package.json
+  s_7e298f5c961d65::t_6cb0d06433aae0 52,56-57,63
+src/index.spec.ts
+  s_d8116e88a5acf9::t_e136cc328a9ddd 3,141-164
+src/index.ts
+  s_7e298f5c961d65::t_298bc8704999b0 811-812,815-826,829,831
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b196aa1a17845bbce31a0bb26b86357c704bea14",
+  "prompts": {},
+  "sessions": {
+    "s_7e298f5c961d65": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "923decb4-f9fb-463a-b24b-23e5178ad412",
+        "model": "claude-mythos-5-2"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    },
+    "s_d8116e88a5acf9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aad6451d-3cad-412b-8710-1805246371b1",
+        "model": "claude-mythos-5-2"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
