@@ -1,0 +1,106 @@
+src/index.spec.ts
+  s_e38fbf86ef15a9::t_d2f449940cf8f8 372
+  s_cc5f3fa7669663::t_fe4a94df93156f 298-315
+  s_875619c951e4a9::t_d10f85b88e969f 415-417,420,422
+  s_875619c951e4a9::t_ac5feea13841b1 458
+  s_75413d26c7df13::t_62d4b8a0dcdca8 332-333,337-369
+  s_b40083ce123bfc::t_f5ab20ed818332 414,418-419,421,423-431
+  s_f575087c3caf0d::t_cfc02eca42e358 316,319-322,324,326-331,399,459-484
+  s_173ca9ea90a33e::t_e32824cbbe3e1f 529-559
+  s_e38fbf86ef15a9::t_d6f970debdb02e 261-263,272-278,317-318,323,325
+  s_75413d26c7df13::t_ac6c06c78c844a 10-13
+  s_875619c951e4a9::t_8eaa3067cf7116 1-2,432-457
+  s_f575087c3caf0d::t_e9462513f1725c 390,396
+  s_cc5f3fa7669663::t_768d5a53a292bc 101-102,250-260,264-271,279-297,334-336,407-413,485-528
+  s_e38fbf86ef15a9::t_c6065b3b573be4 370-371,373-389,391-395,397-398,400-406
+src/index.ts
+  s_cc5f3fa7669663::t_98fb8739b6fe26 358-377,391-411,413-420,422,645,650,698,702-704,707-708,710-711,736
+  s_173ca9ea90a33e::t_e32824cbbe3e1f 598-612,618-621,626
+  s_e38fbf86ef15a9::t_dd943b6b5697e8 427,445,448-449,451-452,478,524
+  s_f575087c3caf0d::t_31fdb8b583ac4b 379-381,386-389,412,421,501,508-509,516,692,694-695
+  s_e38fbf86ef15a9::t_0aa9a75c38714e 433,436
+  s_75413d26c7df13::t_870c6a7c285e82 596-597,613-617,622-625,627-633,697
+  s_f575087c3caf0d::t_f26381bcdba814 829
+  s_e38fbf86ef15a9::t_adc1b1cf9198ad 441-444,457-460,470-476
+  s_e38fbf86ef15a9::t_a70ac4a999025a 526-527
+  s_e38fbf86ef15a9::t_edd451f417674f 423-426
+  s_f575087c3caf0d::t_7e7b05d8abd4aa 813-828,830-832
+  s_cc5f3fa7669663::t_eb7e0e3f6f5a24 378,390,498-500,502-507,510-515,517-523,634,638-644,646-649,651,673,679,685-690,696,701,705-706
+  s_875619c951e4a9::t_8e8bcf686ff0d8 32-40,434-435,437-438
+  s_f575087c3caf0d::t_878afc4cd76e2b 382-385,691
+  s_e38fbf86ef15a9::t_3fe5d1a2e6774f 525,528-595
+  s_e38fbf86ef15a9::t_5eb8481e7abfda 637
+  s_e38fbf86ef15a9::t_799827dbe81261 428-432,455,477,479
+  s_75413d26c7df13::t_bcc890773112ab 439-440,450,453-454
+  s_b40083ce123bfc::t_8cd1b989f1da87 635-636,652-672,674-678,680-684
+  s_f575087c3caf0d::t_64eff527249279 693
+  s_875619c951e4a9::t_be20d242d6affc 31
+  s_e38fbf86ef15a9::t_a57d77f5bbb76e 699-700
+  s_f575087c3caf0d::t_cefe8935360e54 812
+  s_f575087c3caf0d::t_0971d73af74f32 480
+  s_e38fbf86ef15a9::t_17d0bbef1c5395 446-447,456,461-469,481-497,709
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b025435930888391a1fe538cac83241acbdc3cbd",
+  "prompts": {},
+  "sessions": {
+    "s_173ca9ea90a33e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "707c2ba5-c81c-46be-ad9b-127e1a683e6c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    },
+    "s_75413d26c7df13": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5889a068-e112-440d-b3c5-898c84c9a9c3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    },
+    "s_875619c951e4a9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e78d5dac-39fc-4384-86f8-653459850e0a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    },
+    "s_b40083ce123bfc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "128ca84e-3717-4d14-9cf1-a3d5aee83b7b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    },
+    "s_cc5f3fa7669663": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d4c38e9f-42b7-4d0b-88c5-bd88ed26e81e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    },
+    "s_e38fbf86ef15a9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9cba3d35-680d-4833-8464-1af9057eb033",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    },
+    "s_f575087c3caf0d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d12577db-4908-464d-8024-15a225b5941f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
