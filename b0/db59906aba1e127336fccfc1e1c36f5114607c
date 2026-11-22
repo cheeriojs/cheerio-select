@@ -1,0 +1,21 @@
+src/index.spec.ts
+  s_d91c15b25425c0::t_5edcfaad9b8a69 615-629
+src/index.ts
+  s_d91c15b25425c0::t_37d28f2c3ba4b6 607-610,612,614,617-666
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b0db59906aba1e127336fccfc1e1c36f5114607c",
+  "prompts": {},
+  "sessions": {
+    "s_d91c15b25425c0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a20084-f2b8-71a2-8e27-9ad7da9b3667",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
