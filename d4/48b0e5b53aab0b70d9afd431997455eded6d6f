@@ -1,0 +1,19 @@
+src/index.spec.ts
+  s_f7d59135f46d81::t_27945cc9e9a3c0 612-627,612-615,616,618,626-627
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d448b0e5b53aab0b70d9afd431997455eded6d6f",
+  "prompts": {},
+  "sessions": {
+    "s_f7d59135f46d81": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a204ee-6608-7e72-99c4-848bec4f9ffe",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
