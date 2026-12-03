@@ -142,6 +142,13 @@ describe("index", () => {
         expect(some(ps, "div p:eq(3)")).toBe(false);
         expect(some(ps, "div p:eq(3), p:gt(2)")).toBe(false);
         expect(some(ps, "div p:gt(foo)")).toBe(false);
+        expect(some([], "div p:first")).toBe(false);
+        expect(() => some([], "div p:foo:first")).toThrow(
+            "Unknown pseudo-class :foo",
+        );
+        expect(() => some([], "div p:first:foo", { root: dom })).toThrow(
+            "Unknown pseudo-class :foo",
+        );
         expect(some(ps, "div p:eq(3), p:contains(ond)")).toBe(true);
         expect(some([div], (element) => element.children.length > 1)).toBe(
             true,

@@ -245,7 +245,10 @@ function filterBySelector(
          * Get root node, run selector with the scope
          * set to all of our nodes.
          */
-        const root = options.root ?? getDocumentRoot(elements[0]);
+        // An empty list has no document; searching it runs the selector as usual.
+        const root =
+            options.root ??
+            (elements.length > 0 ? getDocumentRoot(elements[0]) : elements);
         const internalOptions = {
             ...options,
             context: elements,
