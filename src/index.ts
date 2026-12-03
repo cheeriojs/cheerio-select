@@ -80,6 +80,7 @@ function filterByPosition(
     elements: Element[],
     data: Selector[][] | string | null,
     options: Options,
+    partLimit: number,
 ): Element[] {
     const position =
         // eslint-disable-next-line unicorn/prefer-number-coercion -- Preserve integer-prefix parsing of selector arguments.
@@ -92,7 +93,11 @@ function filterByPosition(
         }
         case "lt": {
             // Already done in `getLimit`, except for negative indices
-            return position < 0 ? elements.slice(0, position) : elements;
+            if (position < 0) {
+                const end = Math.min(elements.length + position, partLimit);
+                return end > 0 ? elements.slice(0, end) : [];
+            }
+            return elements;
         }
         case "last": {
             return elements.length > 0
@@ -349,7 +354,13 @@ function findFilterElements(
 
     const elements = elementsNoLimit.slice(0, limit);
 
-    let result = filterByPosition(filter.name, elements, filter.data, options);
+    let result = filterByPosition(
+        filter.name,
+        elements,
+        filter.data,
+        options,
+        partLimit,
+    );
 
     if (result.length === 0 || selector.length === filterIndex + 1) {
         return result;
