@@ -132,8 +132,12 @@ function filterByPosition(
             return elements.filter((_, index) => index % 2 === 1);
         }
         case "not": {
+            // An enclosing traversal's root func does not apply to the arguments.
             const filtered = new Set(
-                filterParsed(data as Selector[][], elements, options),
+                filterParsed(data as Selector[][], elements, {
+                    ...options,
+                    rootFunc: boolbase.trueFunc,
+                }),
             );
 
             return elements.filter((element) => !filtered.has(element));

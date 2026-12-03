@@ -62,6 +62,16 @@ describe("index", () => {
         expect(select("p:gt(-1)", dom)).toHaveLength(0);
     });
 
+    it("should apply every `:not()` argument after a positional traversal", () => {
+        const dom = parseDocument(
+            "<div><p></p><span></span><b></b></div><div><b></b></div>",
+        );
+        const [div] = dom.children as Element[];
+        expect(select("div:first > :not(:first, span)", dom)).toStrictEqual([
+            div.children[2],
+        ]);
+    });
+
     it("should support traversal-first queries", () => {
         const dom = parseDocument("<p class=a><p class=b>");
         const [a, b] = dom.children;
