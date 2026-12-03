@@ -160,6 +160,8 @@ describe("index", () => {
         expect(select("p:odd", dom, {}, 5)).toHaveLength(5);
         expect(select("p:lt(5)", dom, {}, 2)).toHaveLength(2);
         expect(select("p:lt(5)", dom, {}, 6)).toHaveLength(5);
+        expect(select("p:lt(-1)", dom, {}, 2)).toHaveLength(2);
+        expect(select("p:lt(-15)", dom, {}, 2)).toHaveLength(0);
 
         // Should not use the limit for positionals before the end of the selector
         expect(select("p:odd + p:eq(5)", dom, {}, 1)).toHaveLength(1);
