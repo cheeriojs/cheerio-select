@@ -430,10 +430,7 @@ function findFilterElements(
             filterElements(result, [remainingSelector], options);
 }
 
-interface CompiledQuery {
-    (element: Element): boolean;
-    shouldTestNextSiblings?: boolean;
-}
+type CompiledQuery = ReturnType<typeof compileToken<AnyNode, Element>>;
 
 function findElements(
     root: AnyNode | AnyNode[],
@@ -441,11 +438,7 @@ function findElements(
     options: Options,
     limit: number,
 ): Element[] {
-    const isMatch: CompiledQuery = compileToken<AnyNode, Element>(
-        sel,
-        options,
-        root,
-    );
+    const isMatch = compileToken<AnyNode, Element>(sel, options, root);
 
     return find(root, isMatch, limit);
 }
