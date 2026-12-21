@@ -52,17 +52,14 @@ export function isFilter(s: Selector, depth = 0): s is CheerioSelector {
 /**
  * Calculate the maximum number of elements needed for a positional filter.
  * @param filter Positional filter name to evaluate.
- * @param data Filter argument value from the selector.
+ * @param parsedNumber Integer prefix of the filter argument, or `NaN`.
  * @param partLimit Maximum number of elements needed for this selector segment.
  */
 export function getLimit(
     filter: Filter,
-    data: string | null,
+    parsedNumber: number,
     partLimit: number,
 ): number {
-    // eslint-disable-next-line unicorn/prefer-number-coercion -- Preserve integer-prefix parsing of selector arguments.
-    const parsedNumber = data == null ? Number.NaN : Number.parseInt(data, 10);
-
     switch (filter) {
         case "first": {
             return 1;

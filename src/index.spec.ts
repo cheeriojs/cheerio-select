@@ -61,6 +61,11 @@ describe("index", () => {
         expect(select("p:eq(-2.5)", dom)).toHaveLength(0);
     });
 
+    it("should read the integer prefix of a positional index", () => {
+        const dom = parseDocument("<p>First<p>Second");
+        expect(select("p:eq(1.5)", dom)).toStrictEqual([dom.children[1]]);
+    });
+
     it("should select nothing with :gt(-1)", () => {
         const dom = parseDocument("<p>First<p>Second");
         expect(select("p:gt(-1)", dom)).toHaveLength(0);
