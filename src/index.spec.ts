@@ -183,4 +183,19 @@ describe("index", () => {
         // Should not use the limit for positionals before the end of the selector
         expect(select("p:odd + p:eq(5)", dom, {}, 1)).toHaveLength(1);
     });
+
+    it("should return at most `limit` elements", () => {
+        const dom = parseDocument("<p>Paragraph".repeat(10));
+        const paragraphs = select("p", dom);
+        expect(select("p:gt(0)", dom, {}, 2)).toStrictEqual(
+            paragraphs.slice(1, 3),
+        );
+        expect(select("p:odd, p:even", dom, {}, 2)).toStrictEqual(
+            paragraphs.slice(0, 2),
+        );
+        expect(select("p:odd, p:even", dom, {}, -1)).toStrictEqual([]);
+        expect(select(() => true, dom, {}, 2)).toStrictEqual(
+            paragraphs.slice(0, 2),
+        );
+    });
 });
