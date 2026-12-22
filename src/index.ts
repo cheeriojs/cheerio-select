@@ -346,18 +346,13 @@ function findFilterElements(
 
     if (limit === 0) return [];
 
-    /*
-     * Skip `findElements` call if our selector starts with a positional
-     * pseudo.
-     */
+    // As in jQuery, a leading positional applies to all elements: `:last` is `*:last`.
+    if (sub.length === 0) sub.push(UNIVERSAL_SELECTOR);
+
     const elementsNoLimit =
-        sub.length === 0 && !Array.isArray(root)
-            ? DomUtils.getChildren(root).filter(isTag)
-            : sub.length === 0
-              ? (Array.isArray(root) ? root : [root]).filter(isTag)
-              : shouldQueryForSelector || sub.some(isTraversal)
-                ? findElements(root, [sub], options, limit)
-                : filterElements(root, [sub], options);
+        shouldQueryForSelector || sub.some(isTraversal)
+            ? findElements(root, [sub], options, limit)
+            : filterElements(root, [sub], options);
 
     const elements = elementsNoLimit.slice(0, limit);
 
