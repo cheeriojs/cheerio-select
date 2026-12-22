@@ -4,7 +4,16 @@ import type { PseudoSelector, Selector } from "css-what";
  * Positional pseudo filters supported by cheerio-select.
  */
 export type Filter =
-    "first" | "last" | "eq" | "nth" | "gt" | "lt" | "even" | "odd" | "not";
+    | "first"
+    | "last"
+    | "eq"
+    | "nth"
+    | "gt"
+    | "lt"
+    | "even"
+    | "odd"
+    | "not"
+    | "has";
 
 /**
  * Set of positional filter names.
@@ -31,12 +40,14 @@ export interface CheerioSelector extends PseudoSelector {
 /**
  * Check whether a selector token is a positional filter.
  * @param s Selector token to inspect.
- * @param depth Number of `:not` selectors enclosing `s`.
+ * @param depth Number of `:not` and `:has` selectors enclosing `s`.
  */
 export function isFilter(s: Selector, depth = 0): s is CheerioSelector {
     if (s.type !== "pseudo") return false;
     if (filterNames.has(s.name)) return true;
-    if (s.name !== "not" || !Array.isArray(s.data)) return false;
+    if ((s.name !== "not" && s.name !== "has") || !Array.isArray(s.data)) {
+        return false;
+    }
     if (depth >= 128) throw new Error("Selector nesting is too deep");
 
     // Check every token, as evaluating the filter recurses into all of them.
@@ -92,7 +103,8 @@ export function getLimit(
             return 2 * partLimit - 1;
         }
         case "last":
-        case "not": {
+        case "not":
+        case "has": {
             return Number.POSITIVE_INFINITY;
         }
     }

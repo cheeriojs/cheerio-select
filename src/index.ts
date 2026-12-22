@@ -142,6 +142,23 @@ function filterByPosition(
 
             return elements.filter((element) => !filtered.has(element));
         }
+        case "has": {
+            return elements.filter(
+                (element) =>
+                    selectParsed(
+                        data as Selector[][],
+                        element,
+                        // Relative to the element, not to an enclosing traversal.
+                        {
+                            ...options,
+                            context: element,
+                            relativeSelector: true,
+                            rootFunc: boolbase.trueFunc,
+                        },
+                        1,
+                    ).length > 0,
+            );
+        }
     }
 }
 
@@ -254,10 +271,10 @@ function filterBySelector(
             context: elements,
             relativeSelector: false,
         };
-        selector.push(SCOPE_PSEUDO);
         return findFilterElements(
             root,
-            selector,
+            // Copied, as an enclosing `:has` uses the selector once per element.
+            [...selector, SCOPE_PSEUDO],
             internalOptions,
             true,
             elements.length,
@@ -290,7 +307,16 @@ export function select(
         return find(root, selector);
     }
 
-    const [plain, filtered] = groupSelectors(parse(selector));
+    return selectParsed(parse(selector), root, options, limit);
+}
+
+function selectParsed(
+    selector: Selector[][],
+    root: AnyNode | AnyNode[],
+    options: Options,
+    limit: number,
+): Element[] {
+    const [plain, filtered] = groupSelectors(selector);
 
     const results: Element[][] = filtered.map((sel) =>
         findFilterElements(root, sel, options, true, limit),

@@ -72,6 +72,33 @@ describe("index", () => {
         ]);
     });
 
+    it("should support positionals inside :has()", () => {
+        const dom = parseDocument(
+            "<ul id=a><li>1<li><b>2</b></ul><ul id=b><li>3</ul><ul id=c></ul>",
+        );
+        const ids = (selector: string) =>
+            select(selector, dom).map((element) => element.attribs["id"]);
+
+        // Positions count from each element, not across the document.
+        expect(ids("ul:has(li:first)")).toStrictEqual(["a", "b"]);
+        expect(ids("ul:has(li:eq(1))")).toStrictEqual(["a"]);
+        expect(ids("ul:has(> li:last > b)")).toStrictEqual(["a"]);
+        expect(ids("ul:has(p, li:gt(0))")).toStrictEqual(["a"]);
+        expect(ids("ul:not(:has(li:first))")).toStrictEqual(["c"]);
+        expect(ids("ul:has(li:has(b:first))")).toStrictEqual(["a"]);
+        expect(ids("ul:first ~ ul:has(li:first)")).toStrictEqual(["b"]);
+    });
+
+    it("should support positionals inside :has() in filter, is and some", () => {
+        const dom = parseDocument("<ul><li>1</ul><ul></ul>");
+        const lists = dom.children as Element[];
+
+        expect(filter(":has(li:first)", lists)).toStrictEqual([lists[0]]);
+        expect(is(lists[0], ":has(li:first)")).toBe(true);
+        expect(is(lists[1], ":has(li:first)")).toBe(false);
+        expect(some(lists, ":has(li:eq(1))")).toBe(false);
+    });
+
     it("should support traversal-first queries", () => {
         const dom = parseDocument("<p class=a><p class=b>");
         const [a, b] = dom.children;
