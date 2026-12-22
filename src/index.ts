@@ -329,7 +329,7 @@ function findFilterElements(
     shouldQueryForSelector: boolean,
     totalLimit: number,
 ): Element[] {
-    const filterIndex = selector.findIndex(isFilter);
+    const filterIndex = selector.findIndex((token) => isFilter(token));
     const sub = selector.slice(0, filterIndex);
     const filter = selector[filterIndex] as CheerioSelector;
     // If we are at the end of the selector, we can limit the number of elements to retrieve.
@@ -415,7 +415,7 @@ function findFilterElements(
      *
      * Otherwise,
      */
-    return remainingSelector.some(isFilter)
+    return remainingSelector.some((token) => isFilter(token))
         ? findFilterElements(
               result,
               remainingSelector,

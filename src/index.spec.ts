@@ -169,6 +169,47 @@ describe("index", () => {
         ).toHaveLength(2);
     });
 
+    const nestedNotDom = parseDocument(
+        "<div><p id=a></p><p id=b></p><p id=c></p></div>",
+    );
+
+    it.each([
+        [
+            "after a positional filter in the same compound",
+            (depth: number) =>
+                `p${":not(:first".repeat(depth)}${")".repeat(depth)}`,
+            ["a", "b", "c"],
+        ],
+        [
+            "in an argument after a positional filter",
+            (depth: number) =>
+                `div:first > ${":not(:first, ".repeat(depth)}:last${")".repeat(depth)}`,
+            ["c"],
+        ],
+    ])(
+        "should throw for :not nested deeper than 128 levels %s",
+        (_name, nest, expected) => {
+            expect(() => select(nest(129), nestedNotDom)).toThrow(
+                "Selector nesting is too deep",
+            );
+            const result = select(nest(128), nestedNotDom);
+            expect(
+                result.map((element) => element.attribs["id"]),
+            ).toStrictEqual(expected);
+        },
+    );
+
+    it("should throw for :not nested deeper than 128 levels in filter and some", () => {
+        const selector = `p${":not(:first".repeat(129)}${")".repeat(129)}`;
+        const ps = select("p", nestedNotDom);
+        expect(() => filter(selector, ps)).toThrow(
+            "Selector nesting is too deep",
+        );
+        expect(() => some(ps, selector)).toThrow(
+            "Selector nesting is too deep",
+        );
+    });
+
     it("should support limit argument", () => {
         const dom = parseDocument("<p>Paragraph".repeat(10));
         expect(select("p:even", dom, {}, 1)).toHaveLength(1);
