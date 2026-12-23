@@ -99,6 +99,52 @@ describe("index", () => {
         expect(some(lists, ":has(li:eq(1))")).toBe(false);
     });
 
+    it("should limit the results of :has() with a positional", () => {
+        const dom = parseDocument(
+            "<ul></ul><ul id=a><li></ul><ul id=b><li></ul>",
+        );
+        const ids = (limit: number) =>
+            select("ul:has(li:first)", dom, {}, limit).map(
+                (element) => element.attribs["id"],
+            );
+
+        // The first list doesn't match, and must not use up the limit.
+        expect(ids(1)).toStrictEqual(["a"]);
+        expect(ids(2)).toStrictEqual(["a", "b"]);
+    });
+
+    it("should evaluate :has() the same way for every element", () => {
+        const dom = parseDocument(
+            "<main><div><p></p></div><div><p></p></div></main>",
+        );
+
+        // Neither `div` has a `div` inside it.
+        expect(select("div:has(div:not(b) p:first)", dom)).toHaveLength(0);
+    });
+
+    it("should test each element once per nested :has()", () => {
+        const count = 12;
+        const dom = parseDocument("<div>".repeat(count));
+        let calls = 0;
+        const options = {
+            pseudos: {
+                counted: () => {
+                    calls++;
+                    return true;
+                },
+            },
+        };
+
+        const result = select(
+            "div:has(div:has(div:has(div:counted:first)))",
+            dom,
+            options,
+        );
+
+        expect(result).toHaveLength(count - 3);
+        expect(calls).toBeLessThanOrEqual(count);
+    });
+
     it("should support traversal-first queries", () => {
         const dom = parseDocument("<p class=a><p class=b>");
         const [a, b] = dom.children;

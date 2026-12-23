@@ -18,8 +18,9 @@ adds support for all of the jQuery positional pseudo-selectors:
   first, third, and fifth elements.
 - `:not(:positional)`, where `:positional` is any of the above: Excludes
   elements that match the specified selector.
-- `:has(:positional)`: Selects elements with a descendant that matches the
-  specified selector. Positions are counted separately within each element.
+- `:has(:positional)`: Selects elements for which the specified relative
+  selector matches at least one element. Positions are counted separately for
+  each element.
 
 ## Installation
 
