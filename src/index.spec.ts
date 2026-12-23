@@ -135,14 +135,16 @@ describe("index", () => {
             },
         };
 
+        // Nothing matches, so that no search can stop early.
         const result = select(
-            "div:has(div:has(div:has(div:counted:first)))",
+            "div:has(div:has(div:has(div:counted:gt(99))))",
             dom,
             options,
         );
 
-        expect(result).toHaveLength(count - 3);
-        expect(calls).toBeLessThanOrEqual(count);
+        expect(result).toHaveLength(0);
+        // The descendants of each of the 10 elements with two `div` above them.
+        expect(calls).toBe(9 + 8 + 7 + 6 + 5 + 4 + 3 + 2 + 1);
     });
 
     it("should support traversal-first queries", () => {
