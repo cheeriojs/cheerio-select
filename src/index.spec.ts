@@ -72,6 +72,81 @@ describe("index", () => {
         ]);
     });
 
+    it("should support positionals inside :has()", () => {
+        const dom = parseDocument(
+            "<ul id=a><li>1<li><b>2</b></ul><ul id=b><li>3</ul><ul id=c></ul>",
+        );
+        const ids = (selector: string) =>
+            select(selector, dom).map((element) => element.attribs["id"]);
+
+        // Positions count from each element, not across the document.
+        expect(ids("ul:has(li:first)")).toStrictEqual(["a", "b"]);
+        expect(ids("ul:has(li:eq(1))")).toStrictEqual(["a"]);
+        expect(ids("ul:has(> li:last > b)")).toStrictEqual(["a"]);
+        expect(ids("ul:has(p, li:gt(0))")).toStrictEqual(["a"]);
+        expect(ids("ul:not(:has(li:first))")).toStrictEqual(["c"]);
+        expect(ids("ul:has(li:has(b:first))")).toStrictEqual(["a"]);
+        expect(ids("ul:first ~ ul:has(li:first)")).toStrictEqual(["b"]);
+    });
+
+    it("should support positionals inside :has() in filter, is and some", () => {
+        const dom = parseDocument("<ul><li>1</ul><ul></ul>");
+        const lists = dom.children as Element[];
+
+        expect(filter(":has(li:first)", lists)).toStrictEqual([lists[0]]);
+        expect(is(lists[0], ":has(li:first)")).toBe(true);
+        expect(is(lists[1], ":has(li:first)")).toBe(false);
+        expect(some(lists, ":has(li:eq(1))")).toBe(false);
+    });
+
+    it("should limit the results of :has() with a positional", () => {
+        const dom = parseDocument(
+            "<ul></ul><ul id=a><li></ul><ul id=b><li></ul>",
+        );
+        const ids = (limit: number) =>
+            select("ul:has(li:first)", dom, {}, limit).map(
+                (element) => element.attribs["id"],
+            );
+
+        // The first list doesn't match, and must not use up the limit.
+        expect(ids(1)).toStrictEqual(["a"]);
+        expect(ids(2)).toStrictEqual(["a", "b"]);
+    });
+
+    it("should evaluate :has() the same way for every element", () => {
+        const dom = parseDocument(
+            "<main><div><p></p></div><div><p></p></div></main>",
+        );
+
+        // Neither `div` has a `div` inside it.
+        expect(select("div:has(div:not(b) p:first)", dom)).toHaveLength(0);
+    });
+
+    it("should test each element once per nested :has()", () => {
+        const count = 12;
+        const dom = parseDocument("<div>".repeat(count));
+        let calls = 0;
+        const options = {
+            pseudos: {
+                counted: () => {
+                    calls++;
+                    return true;
+                },
+            },
+        };
+
+        // Nothing matches, so that no search can stop early.
+        const result = select(
+            "div:has(div:has(div:has(div:counted:gt(99))))",
+            dom,
+            options,
+        );
+
+        expect(result).toHaveLength(0);
+        // The descendants of each of the 10 elements with two `div` above them.
+        expect(calls).toBe(9 + 8 + 7 + 6 + 5 + 4 + 3 + 2 + 1);
+    });
+
     it("should support traversal-first queries", () => {
         const dom = parseDocument("<p class=a><p class=b>");
         const [a, b] = dom.children;

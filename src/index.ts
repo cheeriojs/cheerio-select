@@ -36,6 +36,15 @@ export interface Options extends CSSSelectOptions<AnyNode, Element> {
     root?: Document;
 }
 
+interface InternalOptions extends Options {
+    /**
+     * Results of the `:has()` filters of the current query, by their argument.
+     * Without them, a nested `:has()` would be evaluated again for every
+     * ancestor of an element, at every level.
+     */
+    hasResults?: Map<Selector[][], Map<Element, boolean>>;
+}
+
 /**
  * Check whether an element matches a selector.
  * @param element Element to evaluate.
@@ -79,7 +88,7 @@ function filterByPosition(
     filter: Filter,
     elements: Element[],
     data: Selector[][] | string | null,
-    options: Options,
+    options: InternalOptions,
     partLimit: number,
 ): Element[] {
     const position =
@@ -141,6 +150,46 @@ function filterByPosition(
             );
 
             return elements.filter((element) => !filtered.has(element));
+        }
+        case "has": {
+            const selector = data as Selector[][];
+            const hasResults: InternalOptions["hasResults"] =
+                options.hasResults ?? new Map();
+            const results =
+                hasResults.get(selector) ?? new Map<Element, boolean>();
+            hasResults.set(selector, results);
+
+            /*
+             * Only descendants of the element are searched. Without a traversal,
+             * there is no need to look for the element above every one of them.
+             */
+            const hasTraversal = selector.some((tokens) =>
+                tokens.some(isTraversal),
+            );
+
+            const found: Element[] = [];
+            for (const element of elements) {
+                if (found.length >= partLimit) break;
+
+                let isMatch = results.get(element);
+                if (isMatch === undefined) {
+                    // Relative to the element, not to an enclosing traversal.
+                    const elementOptions: InternalOptions = {
+                        ...options,
+                        context: element,
+                        relativeSelector: hasTraversal,
+                        rootFunc: boolbase.trueFunc,
+                        hasResults,
+                    };
+                    isMatch =
+                        selectParsed(selector, element, elementOptions, 1)
+                            .length > 0;
+                    results.set(element, isMatch);
+                }
+
+                if (isMatch) found.push(element);
+            }
+            return found;
         }
     }
 }
@@ -254,10 +303,10 @@ function filterBySelector(
             context: elements,
             relativeSelector: false,
         };
-        selector.push(SCOPE_PSEUDO);
         return findFilterElements(
             root,
-            selector,
+            // Copied, as an enclosing `:has` uses the selector once per element.
+            [...selector, SCOPE_PSEUDO],
             internalOptions,
             true,
             elements.length,
@@ -290,7 +339,16 @@ export function select(
         return find(root, selector);
     }
 
-    const [plain, filtered] = groupSelectors(parse(selector));
+    return selectParsed(parse(selector), root, options, limit);
+}
+
+function selectParsed(
+    selector: Selector[][],
+    root: AnyNode | AnyNode[],
+    options: Options,
+    limit: number,
+): Element[] {
+    const [plain, filtered] = groupSelectors(selector);
 
     const results: Element[][] = filtered.map((sel) =>
         findFilterElements(root, sel, options, true, limit),
@@ -430,6 +488,42 @@ function findFilterElements(
             filterElements(result, [remainingSelector], options);
 }
 
+/**
+ * Copy selectors, including the ones in their arguments.
+ * @param selectors Selectors to copy.
+ */
+function copySelectors(selectors: Selector[][]): Selector[][] {
+    return selectors.map((selector) =>
+        selector.map((token) =>
+            "data" in token && Array.isArray(token.data)
+                ? ({ ...token, data: copySelectors(token.data) } as Selector)
+                : token,
+        ),
+    );
+}
+
+/**
+ * Compile selectors with css-select.
+ * @param selectors Selectors to compile.
+ * @param options Options for querying.
+ * @param root Element(s) to search from.
+ */
+function compile(
+    selectors: Selector[][],
+    options: InternalOptions,
+    root?: AnyNode | AnyNode[],
+): CompiledQuery {
+    return compileToken<AnyNode, Element>(
+        /*
+         * `css-select` adds `:scope` to the selectors it compiles. The argument
+         * of a `:has()` is compiled once per element, and has to stay the same.
+         */
+        options.hasResults ? copySelectors(selectors) : selectors,
+        options,
+        root,
+    );
+}
+
 interface CompiledQuery {
     (element: Element): boolean;
     shouldTestNextSiblings?: boolean;
@@ -441,13 +535,7 @@ function findElements(
     options: Options,
     limit: number,
 ): Element[] {
-    const isMatch: CompiledQuery = compileToken<AnyNode, Element>(
-        sel,
-        options,
-        root,
-    );
-
-    return find(root, isMatch, limit);
+    return find(root, compile(sel, options, root), limit);
 }
 
 function find(
@@ -504,6 +592,6 @@ function filterElements(
 
     if (els.length === 0) return els;
 
-    const query = compileToken<AnyNode, Element>(sel, options);
+    const query = compile(sel, options);
     return query === boolbase.trueFunc ? els : els.filter(query);
 }
