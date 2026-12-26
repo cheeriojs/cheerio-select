@@ -1,4 +1,4 @@
-import type { Element } from "domhandler";
+import type { AnyNode, Element } from "domhandler";
 import { parseDocument } from "htmlparser2";
 import { filter, is, select, some } from "./";
 
@@ -45,6 +45,22 @@ describe("index", () => {
               </p>,
             ]
         `);
+    });
+
+    it("should apply leading positionals to all descendants", () => {
+        const dom = parseDocument(
+            "<ul id=a><li id=b><i id=c></i></li><li id=d></li></ul><p id=e></p>",
+        );
+        const ids = (selector: string, root: AnyNode | AnyNode[] = dom) =>
+            select(selector, root).map((element) => element.attribs["id"]);
+
+        expect(ids(":eq(2)")).toStrictEqual(["c"]);
+        expect(ids(":gt(2)")).toStrictEqual(["d", "e"]);
+        expect(ids(":even")).toStrictEqual(["a", "c", "e"]);
+        expect(ids(":not(:first)")).toStrictEqual(["b", "c", "d", "e"]);
+        expect(ids(":eq(1) > i")).toStrictEqual(["c"]);
+        expect(ids(":last", dom.children[0])).toStrictEqual(["d"]);
+        expect(ids(":eq(1)", dom.children)).toStrictEqual(["b"]);
     });
 
     it("should select the first element with :eq(-length)", () => {
