@@ -16,8 +16,9 @@ function getDOM(string_: string) {
     return [...parseDocument(string_).children];
 }
 
-const broken = (selector: string) =>
+function broken(selector: string) {
     expect(() => select(selector, [])).toThrow(Error);
+}
 
 function isSelectorMatch(
     element: AnyNode,
@@ -29,7 +30,6 @@ function isSelectorMatch(
 
 describe("Sizzle", () => {
     beforeEach(() => {
-        // eslint-disable-next-line unicorn/no-top-level-assignment-in-function -- Reset the shared fixture before each test.
         document = loadDocument();
     });
 
@@ -42,7 +42,9 @@ describe("Sizzle", () => {
         expect(
             select("div", document.createTextNode("") as AnyNode as Element),
         ).toStrictEqual([]);
+
         const form = document.getElementById("form");
+
         // Empty string passed to matchesSelector does not match
         expect(isSelectorMatch(form, "")).toBe(false);
         // Empty selector returns an empty array
@@ -52,12 +54,15 @@ describe("Sizzle", () => {
 
         // Select all
         expect(select("*", document).length >= 30).toBe(true);
+
         const all = select("*", document);
         const hasNoComments = all.every(
             (element: AnyNode) => element.nodeType !== 8,
         );
+
         // Select all elements, no comment nodes
         expect(hasNoComments).toBe(true);
+
         // Element Selector
         t("html", ["html"]);
         // Element Selector
@@ -91,6 +96,7 @@ describe("Sizzle", () => {
         // Parent Element (non-space descendant combinator)
         t("dl\tol", ["empty", "listWithTabIndex"]);
         const object1 = document.getElementById("object1");
+
         // Object/param as context
         expect(select("param", object1)).toHaveLength(2);
 
@@ -154,10 +160,12 @@ describe("Sizzle", () => {
         for (const element of iframe.children) {
             element.parent = iframe;
         }
+
         // Other document as context
         expect(select("p:contains(bar)", iframe)).toStrictEqual([
             DomUtils.getElementById("foo", iframe.children),
         ]);
+
         iframe.children = [];
 
         let markup = "";
@@ -166,10 +174,12 @@ describe("Sizzle", () => {
         }
         const [html] = getDOM(markup);
         DomUtils.appendChild(document.body, html);
+
         // No stack or performance problems with large amounts of descendents
         expect(select("body div div div", document).length).toBeTruthy();
         // No stack or performance problems with large amounts of descendents
         expect(select("body>div div div", document).length).toBeTruthy();
+
         DomUtils.removeElement(html);
 
         // Real use case would be using .watch in browsers with window.watch (see Issue #157)
@@ -184,6 +194,7 @@ describe("Sizzle", () => {
 
     it("XML Document Selectors", () => {
         let xml = createWithFriesXML();
+
         expect.assertions(11);
 
         // Element Selector with underscore
@@ -208,9 +219,11 @@ describe("Sizzle", () => {
         ).toHaveLength(1);
         // Descendent selector and dir caching
         expect(select("meta property thing", xml)).toHaveLength(2);
+
         // Check for namespaced element
         const xmlOptions = { xmlMode: true };
         const tag = xml.findLast((t) => t.type === "tag") as Element;
+
         expect(
             isSelectorMatch(tag, String.raw`soap\:Envelope`, xmlOptions),
         ).toBe(true);
@@ -219,6 +232,7 @@ describe("Sizzle", () => {
             "<?xml version='1.0' encoding='UTF-8'?><root><elem id='1'/></root>",
             xmlOptions,
         ).children as Element[];
+
         // Non-qSA path correctly handles numeric ids (jQuery #14142)
         expect(select("elem:not(:has(*))", xml)).toHaveLength(1);
     });
@@ -341,12 +355,14 @@ describe("Sizzle", () => {
         expect((select("#tName1", document)[0] as Element).attribs["id"]).toBe(
             "tName1",
         );
+
         // ID selector non-existing but name attribute on an A tag
         t("#tName2", []);
         // Leading ID selector non-existing but name attribute on an A tag
         t("#tName2 span", []);
         // Leading ID selector existing, retrieving the child
         t("#tName1 span", ["tName1-span"]);
+
         // Ending with ID
         expect(
             (select("div > div #tName1", document)[0] as Element).attribs["id"],
@@ -428,6 +444,7 @@ describe("Sizzle", () => {
         for (const element of div.children) {
             element.parent = div;
         }
+
         // Finding a second class.
         expect(select(".e", div)).toStrictEqual([div.children[0]]);
 
@@ -441,12 +458,16 @@ describe("Sizzle", () => {
         expect(isSelectorMatch(div, ".null")).toBe(false);
         // .null does not match an element with no class
         expect(isSelectorMatch(div.children[0], ".null div")).toBe(false);
+
         div.attribs["class"] = "null";
+
         // .null matches element with class 'null'
         expect(isSelectorMatch(div, ".null")).toBe(true);
         // Caching system respects DOM changes
         expect(isSelectorMatch(div.children[0], ".null div")).toBe(true);
+
         lastChild.attribs["class"] += " hasOwnProperty toString";
+
         // Classes match Object.prototype properties
         expect(select(".e.hasOwnProperty.toString", div)).toStrictEqual([
             lastChild,
@@ -455,6 +476,7 @@ describe("Sizzle", () => {
         const [div2] = parseDocument(
             "<div><svg width='200' height='250' version='1.1' xmlns='http://www.w3.org/2000/svg'><rect x='10' y='10' width='30' height='30' class='foo'></rect></svg></div>",
         ).children as Element[];
+
         // Class selector against SVG
         expect(select(".foo", div2)).toHaveLength(1);
     });
@@ -719,7 +741,6 @@ describe("Sizzle", () => {
         // Attribute Equals
         t("#qunit-fixture a[rel=bookmark]", ["simon1"]);
         // Attribute Equals
-        // eslint-disable-next-line unicorn/prefer-https -- Match the original HTTP fixture exactly.
         t("#qunit-fixture a[href='http://www.google.com/']", ["google"]);
         // Attribute Equals
         t("#qunit-fixture a[ rel = 'bookmark' ]", ["simon1"]);
@@ -854,6 +875,7 @@ describe("Sizzle", () => {
 
         // See jQuery #12303
         input.attribs["data-pos"] = ":first";
+
         // POS within attribute value is treated as an attribute value
         expect(
             isSelectorMatch(input, String.raw`input[data-pos=\:first]`),
@@ -862,6 +884,7 @@ describe("Sizzle", () => {
         expect(isSelectorMatch(input, "input[data-pos=':first']")).toBe(true);
         // POS within attribute value after pseudo is treated as an attribute value
         expect(isSelectorMatch(input, ":input[data-pos=':first']")).toBe(true);
+
         delete input.attribs["data-pos"];
 
         /*
@@ -964,6 +987,7 @@ describe("Sizzle", () => {
 
     it("pseudo - (parent|empty)", () => {
         expect.assertions(3);
+
         // Empty
         t("ul:empty", ["firstUL"]);
         // Empty with comment node
@@ -1241,6 +1265,7 @@ describe("Sizzle", () => {
 
     it("pseudo - nth-of-type", () => {
         expect.assertions(9);
+
         // Nth-of-type(-1)
         t(":nth-of-type(-1)", []);
         // Nth-of-type(3)
@@ -1282,6 +1307,7 @@ describe("Sizzle", () => {
 
     it("pseudo - nth-last-of-type", () => {
         expect.assertions(9);
+
         // Nth-last-of-type(-1)
         t(":nth-last-of-type(-1)", []);
         // Nth-last-of-type(3)
@@ -1361,11 +1387,13 @@ describe("Sizzle", () => {
         ).toBeTruthy();
 
         const select1 = document.getElementById("select1");
+
         // Has Option Matches
         expect(isSelectorMatch(select1, ":has(option)")).toBe(true);
 
         // Empty string contains
         expect(select("a:contains('')", document).length).toBeTruthy();
+
         // Text Contains
         t("a:contains(Google)", ["google", "groups"]);
         // Text Contains
@@ -1669,6 +1697,7 @@ describe("Sizzle", () => {
             ["siblingnext"],
             document.getElementById("siblingfirst"),
         );
+
         // Find by general sibling combinator (#8310)
         expect(
             select("#listWithTabIndex li:eq(2) ~ li", document),
@@ -1676,6 +1705,7 @@ describe("Sizzle", () => {
         expect(
             select("#listWithTabIndex li:eq(2) ~ li:lt(100)", document),
         ).toHaveLength(1);
+
         const nothiddendiv = document.getElementById("nothiddendiv");
         // Verify child context positional selector
         t("> :first", ["nothiddendivchild"], nothiddendiv);
@@ -1875,6 +1905,7 @@ describe("Sizzle", () => {
 
     it("caching", () => {
         expect.assertions(1);
+
         select(":not(code)", document.getElementById("ap"));
         // Reusing selector with new context
         t(

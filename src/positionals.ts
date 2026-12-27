@@ -30,8 +30,8 @@ export interface CheerioSelector extends PseudoSelector {
 
 /**
  * Check whether a selector token is a positional filter.
- * @param s Selector token to inspect.
- * @param depth Number of `:not` selectors enclosing `s`.
+ * @param s - Selector token to inspect.
+ * @param depth - Number of `:not` selectors enclosing `s`.
  */
 export function isFilter(s: Selector, depth = 0): s is CheerioSelector {
     if (s.type !== "pseudo") return false;
@@ -51,9 +51,9 @@ export function isFilter(s: Selector, depth = 0): s is CheerioSelector {
 
 /**
  * Calculate the maximum number of elements needed for a positional filter.
- * @param filter Positional filter name to evaluate.
- * @param parsedNumber Integer prefix of the filter argument, or `NaN`.
- * @param partLimit Maximum number of elements needed for this selector segment.
+ * @param filter - Positional filter name to evaluate.
+ * @param parsedNumber - Integer prefix of the filter argument, or `NaN`.
+ * @param partLimit - Maximum number of elements needed for this selector segment.
  */
 export function getLimit(
     filter: Filter,

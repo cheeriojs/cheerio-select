@@ -39,14 +39,13 @@ function getDocument(file: string): SimpleDocument {
 let document = getDocument("sizzle.html");
 
 export function loadDocument(): SimpleDocument {
-    // eslint-disable-next-line unicorn/no-top-level-assignment-in-function -- Reset the shared fixture before each test.
     document = getDocument("sizzle.html");
     return document;
 }
 
 /**
  * Returns an array of elements with the given IDs
- * @param ids Array of IDs to query for
+ * @param ids - Array of IDs to query for
  * @example q("main", "foo", "bar")
  * @returns [<div id="main">, <span id="foo">, <input id="bar">]
  */

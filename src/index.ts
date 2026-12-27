@@ -49,11 +49,10 @@ interface FilterOptions extends Options {
 
 /**
  * Check whether an element matches a selector.
- * @param element Element to evaluate.
- * @param selector Selector used to match elements.
- * @param options Options that control this operation.
+ * @param element - Element to evaluate.
+ * @param selector - Selector used to match elements.
+ * @param options - Options that control this operation.
  */
-// eslint-disable-next-line unicorn/consistent-boolean-name -- Preserve the existing exported function name.
 export function is(
     element: Element,
     selector: string | ((element: Element) => boolean),
@@ -64,11 +63,10 @@ export function is(
 
 /**
  * Check whether at least one element in a list matches a selector.
- * @param elements Elements to evaluate.
- * @param selector Selector used to match elements.
- * @param options Options that control this operation.
+ * @param elements - Elements to evaluate.
+ * @param selector - Selector used to match elements.
+ * @param options - Options that control this operation.
  */
-// eslint-disable-next-line unicorn/consistent-boolean-name -- Preserve the existing exported function name.
 export function some(
     elements: Element[],
     selector: string | ((element: Element) => boolean),
@@ -157,9 +155,9 @@ function filterByPosition(
 
 /**
  * Filter a list of nodes by selector.
- * @param selector Selector used to match elements.
- * @param elements Elements to evaluate.
- * @param options Options that control this operation.
+ * @param selector - Selector used to match elements.
+ * @param elements - Elements to evaluate.
+ * @param options - Options that control this operation.
  */
 export function filter(
     selector: string,
@@ -173,9 +171,9 @@ export function filter(
  * Filter a set of elements by a selector.
  *
  * Will return elements in the original order.
- * @param selector Selector to filter by.
- * @param elements Elements to filter.
- * @param options Options for selector.
+ * @param selector - Selector to filter by.
+ * @param elements - Elements to filter.
+ * @param options - Options for selector.
  */
 function filterParsed(
     selector: Selector[][],
@@ -288,10 +286,10 @@ function filterBySelector(
 
 /**
  * Select matching elements from a root node or list of nodes.
- * @param selector Selector used to match elements.
- * @param root Root node or node list to search from.
- * @param options Options that control this operation.
- * @param limit Maximum number of results to return.
+ * @param selector - Selector used to match elements.
+ * @param root - Root node or node list to search from.
+ * @param options - Options that control this operation.
+ * @param limit - Maximum number of results to return.
  */
 export function select(
     selector: string | ((element: Element) => boolean),
@@ -329,11 +327,11 @@ export function select(
 
 /**
  *
- * @param root Element(s) to search from.
- * @param selector Selector to look for.
- * @param options Options for querying.
- * @param shouldQueryForSelector Search below `root` for the part before the first positional, instead of filtering `root` by it.
- * @param totalLimit Overall cap on the number of collected results.
+ * @param root - Element(s) to search from.
+ * @param selector - Selector to look for.
+ * @param options - Options for querying.
+ * @param shouldQueryForSelector - Search below `root` for the part before the first positional, instead of filtering `root` by it.
+ * @param totalLimit - Overall cap on the number of collected results.
  */
 function findFilterElements(
     root: AnyNode | AnyNode[],
@@ -403,7 +401,7 @@ function findFilterElements(
             if (filter?.name === "first") {
                 const first = nodes.find(
                     (node, index): node is Element =>
-                        // eslint-disable-next-line unicorn/no-computed-property-existence-check -- Skip holes, like `filter`.
+                        // Skip holes, like `filter`.
                         index in nodes && isTag(node),
                 );
                 elements = first ? [first] : [];
@@ -502,7 +500,7 @@ function find(
 /**
  * Get each passed node, followed by its next siblings, visiting each
  * sibling once.
- * @param root Node(s) to add the next siblings of.
+ * @param root - Node(s) to add the next siblings of.
  */
 function appendNextSiblings(root: AnyNode | AnyNode[]): AnyNode[] {
     const nodes = Array.isArray(root) ? root : [root];

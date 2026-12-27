@@ -59,6 +59,7 @@ describe("cheerio-advanced-selectors — #find()", () => {
         it(name, () => {
             const document = parseDocument(html);
             const result = select(selector, document);
+
             expect(innerText(result)).toBe(text);
         });
     }
@@ -68,6 +69,7 @@ describe("cheerio-advanced-selectors — #find()", () => {
         const result = select("div:eq(1)", document, {
             context: document.children[0],
         });
+
         expect(innerText(result)).toBe("bar");
     });
 
@@ -78,6 +80,7 @@ describe("cheerio-advanced-selectors — #find()", () => {
         const result = select("span:eq(1)", document, {
             root: document,
         });
+
         expect(innerText(result)).toBe("bar");
     });
 });
