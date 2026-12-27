@@ -1,5 +1,6 @@
 import { innerText } from "domutils";
 import { parseDocument } from "htmlparser2";
+import { describe, expect, it } from "vitest";
 import { select } from "../src";
 
 const testCases: [

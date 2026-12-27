@@ -1,4 +1,5 @@
 import { parse } from "css-what";
+import { describe, expect, it } from "vitest";
 import { groupSelectors } from "./helpers";
 
 describe("helpers", () => {

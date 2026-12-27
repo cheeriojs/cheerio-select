@@ -1,6 +1,7 @@
 import { type AnyNode, type Element, isTag } from "domhandler";
 import * as DomUtils from "domutils";
 import { parseDocument } from "htmlparser2";
+import { beforeEach, describe, expect, it } from "vitest";
 import { filter, type Options, select } from "../src";
 import {
     createWithFriesXML,

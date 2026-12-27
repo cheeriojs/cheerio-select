@@ -39,8 +39,8 @@
         "lint:biome": "biome check .",
         "lint:es": "eslint .",
         "prepare": "npm run build",
-        "test": "npm run test:jest && npm run lint",
-        "test:jest": "NODE_OPTIONS=--experimental-vm-modules jest"
+        "test": "npm run test:vi && npm run lint",
+        "test:vi": "vitest run"
     },
     "dependencies": {
         "boolbase": "^2.0.0",
@@ -53,41 +53,13 @@
         "@biomejs/biome": "^2.6.12",
         "@eslint/compat": "^2.1.1",
         "@feedic/eslint-config": "^0.5.0",
-        "@types/jest": "^30.0.0",
         "@types/node": "^26.6.12",
         "eslint": "^10.17.0",
         "eslint-config-biome": "^2.6.12",
         "htmlparser2": "^12.0.0",
-        "jest": "^30.5.2",
-        "ts-jest": "^29.4.15",
         "typescript": "^6.0.2",
-        "typescript-eslint": "^8.77.0"
-    },
-    "jest": {
-        "preset": "ts-jest/presets/default-esm",
-        "testEnvironment": "node",
-        "coverageProvider": "v8",
-        "moduleNameMapper": {
-            "^(.*)\\.js$": [
-                "$1",
-                "$1.js"
-            ]
-        },
-        "extensionsToTreatAsEsm": [
-            ".ts"
-        ],
-        "transform": {
-            "^.+\\.tsx?$": [
-                "ts-jest",
-                {
-                    "useESM": true,
-                    "tsconfig": {
-                        "module": "ESNext",
-                        "target": "ES2019"
-                    }
-                }
-            ]
-        }
+        "typescript-eslint": "^8.77.0",
+        "vitest": "^5.1.2"
     },
     "engines": {
         "node": ">=20.19.0"
