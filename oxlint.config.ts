@@ -130,6 +130,8 @@ export default defineConfig({
         "vitest/consistent-test-it": ["error", { fn: "it" }],
 
         // Opt in to individual restriction rules.
+        "no-bitwise": "error",
+        "oxc/no-const-enum": "error",
         "no-alert": "error",
         "no-console": "error",
         "no-div-regex": "error",
@@ -188,74 +190,93 @@ export default defineConfig({
         "unicorn/prefer-module": "error",
         "unicorn/prefer-node-protocol": "error",
         "unicorn/prefer-number-properties": "error",
+        // Not complexity: `filterByPosition` and `findFilterElements` branch once per positional case.
+        // Not no-param-reassign: `getDocumentRoot` walks up from its parameter, and the search narrows `root` and `options` part by part.
 
-        // Positional indices and limits are intentional literals.
-        ...off("no-magic-numbers", "id-length"),
-        // Passing these callbacks directly avoids wrapper functions.
-        ...off("unicorn/no-array-callback-reference"),
-        // Parser DOM nodes have no browser lookup functions.
-        ...off("unicorn/prefer-query-selector"),
-        // Selectors from css-what use `null` for missing names and data.
-        ...off("unicorn/no-null"),
-        // Modern syntax and the runtime's features are fine.
+        // Optional flags in the options default to off.
+        "typescript/strict-boolean-expressions": [
+            "error",
+            { allowNullableBoolean: true },
+        ],
+        "import/consistent-type-specifier-style": [
+            "error",
+            "prefer-top-level-if-only-type-imports",
+        ],
+        "vitest/prefer-expect-assertions": [
+            "error",
+            { onlyFunctionsWithAsyncKeyword: true },
+        ],
+        // The Sizzle tests assert through their `t` helper.
+        "vitest/expect-expect": [
+            "error",
+            { assertFunctionNames: ["expect", "t"] },
+        ],
+        // Ceilings at the largest function today; lower them as functions are split.
+        "max-params": ["error", 7],
+        "max-statements": ["error", 39],
+        "max-lines-per-function": ["error", 130],
+        // Files over 500 lines need a strong reason, so the larger files are listed below.
+        "max-lines": [
+            "error",
+            { max: 500, skipBlankLines: true, skipComments: true },
+        ],
         ...off(
-            "no-ternary",
-            "no-nested-ternary",
-            "unicorn/no-nested-ternary",
-            "node/no-sync",
-            "import/no-nodejs-modules",
+            // Positions, limits and the nesting depth are literals, as are the tests' counts.
+            "no-magic-numbers",
+            // Tests name elements `a`, `b` and `e`; the Sizzle helpers are `q` and `t`.
+            "id-length",
         ),
+        // `null` marks absent names, data and parents in css-what and domhandler.
+        ...off("unicorn/no-null"),
+        ...off(
+            // Contradicts unicorn/prefer-ternary.
+            "no-ternary",
+            // The positional limits and the search-or-filter choice read as tables of cases.
+            "no-nested-ternary",
+            // Oxfmt removes the parentheses this rule asks for.
+            "unicorn/no-nested-ternary",
+        ),
+        // On for published files below. Tests and configuration run in Node.
+        ...off("import/no-nodejs-modules"),
         // Use the type-aware rule so returning an existing promise also counts.
         "require-await": "off",
         "typescript/require-await": "error",
-        // Sizes, and orders that do not follow the code's structure.
         ...off(
-            "max-params",
-            "max-statements",
-            "max-lines",
-            "max-lines-per-function",
-            "sort-keys",
-            "no-inline-comments",
+            // `let x = undefined` would contradict unicorn/no-useless-undefined.
             "init-declarations",
-        ),
-        // Title capitalization does not affect assertions.
-        ...off("vitest/prefer-lowercase-title"),
-        // Oxfmt orders imports. Leave export order and module structure to each file.
-        ...off(
+            // Oxfmt sorts imports.
             "sort-imports",
-            "import/consistent-type-specifier-style",
+            // The public API is named exports, declared where they are defined.
             "import/no-named-export",
             "import/group-exports",
+            // Exported functions sit next to the helpers they call.
             "import/exports-last",
-        ),
-        // TypeScript declares types for parameters and returns.
-        ...off("jsdoc/require-param-type", "jsdoc/require-returns-type"),
-        // Switches over positional names return in every case, as `noImplicitReturns` checks.
-        ...off("typescript/consistent-return"),
-        // Not yet applied to this code: each needs its own change to it.
-        ...off(
-            "no-shadow",
+            // The adapter spreads all of domutils' functions; boolbase is used as a namespace.
             "import/no-namespace",
-            "jsdoc/require-returns",
-            "typescript/explicit-function-return-type",
-            "typescript/no-unnecessary-type-assertion",
-            "typescript/no-unsafe-enum-comparison",
+        ),
+        ...off(
+            // TypeScript has the types, and JSDoc copies of them would go stale.
+            "jsdoc/require-param-type",
+            "jsdoc/require-returns-type",
+            // Would change the published types.
+            "typescript/prefer-readonly-parameter-types",
+            // Positional data is narrowed by assertion after the filter name is checked.
             "typescript/no-unsafe-type-assertion",
-            "typescript/strict-boolean-expressions",
-            "unicorn/prefer-at",
+            // The fix, `return undefined`, contradicts unicorn/no-useless-undefined.
+            "typescript/consistent-return",
+            // The hits pass compiled queries and callers' functions; wrappers add nothing.
+            "unicorn/no-array-callback-reference",
         ),
-        // Keep existing parameter types.
-        ...off("typescript/prefer-readonly-parameter-types"),
-        // Keep Vitest's explicit imports and direct assertions.
         ...off(
-            "vitest/prefer-expect-assertions",
+            // Contradicts vitest/prefer-importing-vitest-globals.
             "vitest/no-importing-vitest-globals",
-            "vitest/prefer-describe-function-title",
-        ),
-        // Existing suites share setup and use structural assertions.
-        ...off(
+            // Contradicts vitest/require-hook.
             "vitest/no-hooks",
+            // Contradicts vitest/valid-title, which rejects a function as a title.
+            "vitest/prefer-describe-function-title",
+            // A test checks the cases of one selector; 49 tests have more than five.
             "vitest/max-expects",
+            // Contradict vitest/prefer-strict-boolean-matchers.
             "vitest/prefer-to-be-truthy",
             "vitest/prefer-to-be-falsy",
         ),
@@ -282,23 +303,24 @@ export default defineConfig({
             },
         },
         {
-            // Not yet applied to the tests: each needs its own change to them.
             files: ["**/*.spec.ts", "test/**"],
             rules: off(
-                "curly",
-                "no-loop-func",
-                "typescript/dot-notation",
-                "typescript/method-signature-style",
-                "typescript/no-unsafe-return",
-                "vitest/expect-expect",
-                "vitest/no-conditional-in-test",
-                "vitest/prefer-comparison-matcher",
-                "vitest/prefer-each",
-                "vitest/prefer-strict-boolean-matchers",
-                "vitest/require-hook",
-                "vitest/require-to-throw-message",
-                "vitest/valid-title",
+                // The Sizzle tests' document is a list of parser nodes with a `getElementById` helper.
+                "unicorn/prefer-query-selector",
+                // Statement counts and lengths of test suites say little.
+                "max-statements",
+                "max-lines-per-function",
             ),
+        },
+        {
+            files: ["*.config.ts"],
+            // Rules and options are grouped by topic, not sorted.
+            rules: off("sort-keys"),
+        },
+        {
+            files: ["test/sizzle.spec.ts"],
+            // Sizzle's test suite, kept in one file as it was ported.
+            rules: off("max-lines"),
         },
     ],
 });

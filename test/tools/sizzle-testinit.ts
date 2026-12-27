@@ -12,6 +12,7 @@ function getDOMFromPath(
     options?: htmlparser2.ParserOptions,
 ): AnyNode[] {
     const filePath = new URL(`../fixtures/${file}`, import.meta.url);
+    // oxlint-disable-next-line node/no-sync -- Sizzle rebuilds its document synchronously from this fixture.
     return htmlparser2.parseDocument(fs.readFileSync(filePath, "utf8"), options)
         .children;
 }

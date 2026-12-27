@@ -973,6 +973,7 @@ describe("sizzle", () => {
         t("[constructor]", []);
         // Gecko Object.prototype property "watch" (negative)',
         t("[watch]", []);
+        // oxlint-disable-next-line typescript/dot-notation -- An attribute, not Object's `constructor`.
         foo.attribs["constructor"] = "foo";
         foo.attribs["watch"] = "bar";
         // Object.prototype property "constructor"',
