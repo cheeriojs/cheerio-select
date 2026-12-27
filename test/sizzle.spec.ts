@@ -8,16 +8,17 @@ import {
     createWithFriesXML,
     loadDocument,
     q,
+    type SimpleDocument,
     t,
 } from "./tools/sizzle-testinit.js";
 
-let document = loadDocument();
+let document: SimpleDocument;
 
-function getDOM(string_: string) {
+function getDOM(string_: string): AnyNode[] {
     return [...parseDocument(string_).children];
 }
 
-function broken(selector: string) {
+function broken(selector: string): void {
     expect(() => select(selector, [])).toThrow(Error);
 }
 
@@ -29,7 +30,7 @@ function isSelectorMatch(
     return isTag(element) && filter(selector, [element], options).length === 1;
 }
 
-describe("Sizzle", () => {
+describe("sizzle", () => {
     beforeEach(() => {
         document = loadDocument();
     });
@@ -54,7 +55,7 @@ describe("Sizzle", () => {
         expect(select("\t", document)).toHaveLength(0);
 
         // Select all
-        expect(select("*", document).length >= 30).toBe(true);
+        expect(select("*", document).length).toBeGreaterThanOrEqual(30);
 
         const all = select("*", document);
         const hasNoComments = all.every(
@@ -177,9 +178,9 @@ describe("Sizzle", () => {
         DomUtils.appendChild(document.body, html);
 
         // No stack or performance problems with large amounts of descendents
-        expect(select("body div div div", document).length).toBeTruthy();
+        expect(select("body div div div", document)).not.toHaveLength(0);
         // No stack or performance problems with large amounts of descendents
-        expect(select("body>div div div", document).length).toBeTruthy();
+        expect(select("body>div div div", document)).not.toHaveLength(0);
 
         DomUtils.removeElement(html);
 
@@ -193,7 +194,7 @@ describe("Sizzle", () => {
         siblings.pop();
     });
 
-    it("XML Document Selectors", () => {
+    it("xml document selectors", () => {
         let xml = createWithFriesXML();
 
         expect.assertions(11);
@@ -223,7 +224,7 @@ describe("Sizzle", () => {
 
         // Check for namespaced element
         const xmlOptions = { xmlMode: true };
-        const tag = xml.findLast((t) => t.type === "tag") as Element;
+        const tag = xml.findLast((node) => isTag(node)) as Element;
 
         expect(
             isSelectorMatch(tag, String.raw`soap\:Envelope`, xmlOptions),
@@ -340,8 +341,8 @@ describe("Sizzle", () => {
 
         DomUtils.removeElement(fiddle);
 
-        // ID Selector, child ID present
-        t("#form > #radio1", ["radio1"]); // Bug #267
+        // ID Selector, child ID present (bug #267)
+        t("#form > #radio1", ["radio1"]);
         // ID Selector, not an ancestor ID
         t("#form #first", []);
         // ID Selector, not a child ID
@@ -353,9 +354,7 @@ describe("Sizzle", () => {
         t("#firstUL > *", []);
 
         // ID selector with same value for a name attribute
-        expect((select("#tName1", document)[0] as Element).attribs["id"]).toBe(
-            "tName1",
-        );
+        expect(select("#tName1", document)[0].attribs["id"]).toBe("tName1");
 
         // ID selector non-existing but name attribute on an A tag
         t("#tName2", []);
@@ -365,9 +364,7 @@ describe("Sizzle", () => {
         t("#tName1 span", ["tName1-span"]);
 
         // Ending with ID
-        expect(
-            (select("div > div #tName1", document)[0] as Element).attribs["id"],
-        ).toBe(
+        expect(select("div > div #tName1", document)[0].attribs["id"]).toBe(
             (select("#tName1-span", document)[0].parent as Element).attribs[
                 "id"
             ],
@@ -383,8 +380,8 @@ describe("Sizzle", () => {
         // ID Selector on Form with an input that has a name of 'id'
         t("#lengthtest", ["lengthtest"]);
 
-        // ID selector with non-existant ancestor
-        t("#asdfasdf #foobar", []); // Bug #986
+        // ID selector with non-existant ancestor (bug #986)
+        t("#asdfasdf #foobar", []);
 
         // ID selector within the context of another element
         t("div#form", [], document.body);
@@ -449,7 +446,7 @@ describe("Sizzle", () => {
         // Finding a second class.
         expect(select(".e", div)).toStrictEqual([div.children[0]]);
 
-        const lastChild = div.children[div.children.length - 1] as Element;
+        const lastChild = div.children.at(-1) as Element;
         lastChild.attribs["class"] = "e";
 
         // Finding a modified class.
@@ -903,11 +900,12 @@ describe("Sizzle", () => {
                 "<input type='hidden' id='attrbad_backslash_backslash' data-attr='&#92;&#92;'/>" +
                 "<input type='hidden' id='attrbad_unicode' data-attr='&#x4e00;'/>",
         ) as Element[];
-        for (const attribute of attrbad)
+        for (const attribute of attrbad) {
             DomUtils.appendChild(
                 document.getElementById("qunit-fixture"),
                 attribute,
             );
+        }
 
         // Underscores don't need escaping
         t("input[id=types_all]", ["types_all"]);
@@ -1384,8 +1382,8 @@ describe("Sizzle", () => {
 
         // All not grandparents
         expect(
-            select("#qunit-fixture :not(:has(:has(*)))", document).length,
-        ).toBeTruthy();
+            select("#qunit-fixture :not(:has(:has(*)))", document),
+        ).not.toHaveLength(0);
 
         const select1 = document.getElementById("select1");
 
@@ -1393,7 +1391,7 @@ describe("Sizzle", () => {
         expect(isSelectorMatch(select1, ":has(option)")).toBe(true);
 
         // Empty string contains
-        expect(select("a:contains('')", document).length).toBeTruthy();
+        expect(select("a:contains('')", document)).not.toHaveLength(0);
 
         // Text Contains
         t("a:contains(Google)", ["google", "groups"]);

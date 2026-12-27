@@ -17,9 +17,9 @@ function getDOMFromPath(
 }
 
 export interface SimpleDocument extends Array<Element> {
-    getElementById(id: string): Element;
-    createTextNode(content: string): Text;
-    createElement(name: string): Element;
+    getElementById: (id: string) => Element;
+    createTextNode: (content: string) => Text;
+    createElement: (name: string) => Element;
     body: Element;
     documentElement: Element;
 }
@@ -38,7 +38,7 @@ function getDocument(file: string): SimpleDocument {
     return document;
 }
 
-let document = getDocument("sizzle.html");
+let document: SimpleDocument;
 
 export function loadDocument(): SimpleDocument {
     document = getDocument("sizzle.html");
@@ -68,10 +68,7 @@ export function t(
     expectedIds: string[],
     context: AnyNode[] | AnyNode = document,
 ): void {
-    const actual = select(
-        selector,
-        context as Element | Element[],
-    ) as Element[];
+    const actual = select(selector, context);
     const actualIds = actual.map((element) => element.attribs["id"]);
 
     // Should not contain falsy values

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { filter, is, select, some } from "./index.js";
 
-function ids(elements: Element[]) {
+function ids(elements: Element[]): string[] {
     return elements.map((element) => element.attribs["id"]);
 }
 

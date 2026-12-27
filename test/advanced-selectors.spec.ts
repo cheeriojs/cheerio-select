@@ -56,16 +56,14 @@ const testCases: [
 ];
 
 describe("cheerio-advanced-selectors — #find()", () => {
-    for (const [name, html, selector, text] of testCases) {
-        it(name, () => {
-            const document = parseDocument(html);
-            const result = select(selector, document);
+    it.each(testCases)("%s", (_name, html, selector, text) => {
+        const document = parseDocument(html);
+        const result = select(selector, document);
 
-            expect(innerText(result)).toBe(text);
-        });
-    }
+        expect(innerText(result)).toBe(text);
+    });
 
-    it("Custom context", () => {
+    it("custom context", () => {
         const document = parseDocument("<div>foo</div><div>bar</div>");
         const result = select("div:eq(1)", document, {
             context: document.children[0],
@@ -74,7 +72,7 @@ describe("cheerio-advanced-selectors — #find()", () => {
         expect(innerText(result)).toBe("bar");
     });
 
-    it("Custom root", () => {
+    it("custom root", () => {
         const document = parseDocument(
             "<div><span>foo</span></div><div><span>bar</span></div>",
         );
