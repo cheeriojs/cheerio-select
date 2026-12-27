@@ -1,4 +1,4 @@
-import type { PseudoSelector, Selector } from "css-what";
+import { type PseudoSelector, type Selector, SelectorType } from "css-what";
 
 /**
  * Positional pseudo filters supported by cheerio-select.
@@ -40,9 +40,10 @@ export interface CheerioSelector extends PseudoSelector {
  * Check whether a selector token is a positional filter.
  * @param s - Selector token to inspect.
  * @param depth - Number of `:not` selectors enclosing `s`.
+ * @returns Whether `s` is a positional filter or a `:not` containing one.
  */
 export function isFilter(s: Selector, depth = 0): s is CheerioSelector {
-    if (s.type !== "pseudo") return false;
+    if (s.type !== SelectorType.Pseudo) return false;
     if (filterNames.has(s.name)) return true;
     if (s.name !== "not" || !Array.isArray(s.data)) return false;
     if (depth >= 128) throw new Error("Selector nesting is too deep");
@@ -62,6 +63,7 @@ export function isFilter(s: Selector, depth = 0): s is CheerioSelector {
  * @param filter - Positional filter name to evaluate.
  * @param parsedNumber - Integer prefix of the filter argument, or `NaN`.
  * @param partLimit - Maximum number of elements needed for this selector segment.
+ * @returns The number of elements the filter needs.
  */
 export function getLimit(
     filter: Filter,

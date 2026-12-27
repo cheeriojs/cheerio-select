@@ -19,13 +19,13 @@ import {
 const adapter = { ...DomUtils, isTag };
 
 const UNIVERSAL_SELECTOR: Selector = {
-    type: SelectorType.Universal,
     namespace: null,
+    type: SelectorType.Universal,
 };
 const SCOPE_PSEUDO: Selector = {
-    type: SelectorType.Pseudo,
-    name: "scope",
     data: null,
+    name: "scope",
+    type: SelectorType.Pseudo,
 };
 
 /**
@@ -52,6 +52,7 @@ interface FilterOptions extends Options {
  * @param element - Element to evaluate.
  * @param selector - Selector used to match elements.
  * @param options - Options that control this operation.
+ * @returns Whether the element matches.
  */
 export function is(
     element: Element,
@@ -66,6 +67,7 @@ export function is(
  * @param elements - Elements to evaluate.
  * @param selector - Selector used to match elements.
  * @param options - Options that control this operation.
+ * @returns Whether at least one of the elements matches.
  */
 export function some(
     elements: Element[],
@@ -85,7 +87,7 @@ export function some(
 }
 
 function filterByPosition(
-    filter: Filter,
+    positional: Filter,
     elements: Element[],
     data: Selector[][] | string | null,
     position: number,
@@ -93,7 +95,7 @@ function filterByPosition(
     partLimit: number,
     shouldScopeToElements: boolean,
 ): Element[] {
-    switch (filter) {
+    switch (positional) {
         case "first": {
             // Already done in `getLimit`
             return elements;
@@ -107,9 +109,8 @@ function filterByPosition(
             return elements;
         }
         case "last": {
-            return elements.length > 0
-                ? [elements[elements.length - 1]]
-                : elements;
+            const last = elements.at(-1);
+            return last === undefined ? elements : [last];
         }
         case "nth":
         case "eq": {
@@ -158,6 +159,7 @@ function filterByPosition(
  * @param selector - Selector used to match elements.
  * @param elements - Elements to evaluate.
  * @param options - Options that control this operation.
+ * @returns The matching elements, in their original order.
  */
 export function filter(
     selector: string,
@@ -174,6 +176,7 @@ export function filter(
  * @param selector - Selector to filter by.
  * @param elements - Elements to filter.
  * @param options - Options for selector.
+ * @returns The matching elements, in their original order.
  */
 function filterParsed(
     selector: Selector[][],
@@ -233,12 +236,12 @@ function filterParsed(
         }
     }
 
+    // Filter the elements if some were not found, to keep their order.
     return found === undefined
         ? []
         : ((found.size === elements.length
               ? elements
-              : // Filter elements to preserve order
-                elements.filter((element) =>
+              : elements.filter((element) =>
                     (found as Set<AnyNode>).has(element),
                 )) as Element[]);
 }
@@ -247,7 +250,7 @@ function filterBySelector(
     selector: Selector[],
     elements: AnyNode[],
     options: FilterOptions,
-) {
+): Element[] {
     if (selector.some(isTraversal)) {
         /*
          * Get root node, run selector with the scope
@@ -290,6 +293,7 @@ function filterBySelector(
  * @param root - Root node or node list to search from.
  * @param options - Options that control this operation.
  * @param limit - Maximum number of results to return.
+ * @returns The matching elements.
  */
 export function select(
     selector: string | ((element: Element) => boolean),
@@ -332,6 +336,7 @@ export function select(
  * @param options - Options for querying.
  * @param shouldQueryForSelector - Search below `root` for the part before the first positional, instead of filtering `root` by it.
  * @param totalLimit - Overall cap on the number of collected results.
+ * @returns The matching elements.
  */
 function findFilterElements(
     root: AnyNode | AnyNode[],
@@ -364,7 +369,7 @@ function findFilterElements(
             sub.unshift(UNIVERSAL_SELECTOR);
         }
 
-        const filter = selector[filterIndex] as CheerioSelector | undefined;
+        const positional = selector[filterIndex] as CheerioSelector | undefined;
         // If we are at the end of the selector, we can limit the number of elements to retrieve.
         const partLimit =
             selector.length - 1 === filterIndex
@@ -373,17 +378,17 @@ function findFilterElements(
 
         const position =
             // eslint-disable-next-line unicorn/prefer-number-coercion -- Preserve integer-prefix parsing of selector arguments.
-            filter?.data ? Number.parseInt(filter.data, 10) : Number.NaN;
+            Number.parseInt(positional?.data ?? "", 10);
 
         /*
          * Set the number of elements to retrieve.
          * Eg. for :first, we only have to get a single element.
          */
-        const limit = filter
-            ? getLimit(filter.name, position, partLimit)
+        const limit = positional
+            ? getLimit(positional.name, position, partLimit)
             : totalLimit;
 
-        if (filter && limit === 0) return [];
+        if (positional && limit === 0) return [];
 
         // Parts after a positional are searched for when they have a traversal.
         const shouldSearch =
@@ -398,7 +403,7 @@ function findFilterElements(
             const nodes = Array.isArray(root)
                 ? root
                 : DomUtils.getChildren(root);
-            if (filter?.name === "first") {
+            if (positional?.name === "first") {
                 const first = nodes.find(
                     (node, index): node is Element =>
                         // Skip holes, like `filter`.
@@ -411,15 +416,15 @@ function findFilterElements(
         } else {
             elements = shouldSearch
                 ? findElements(root, [sub], options, limit)
-                : filterElements(root, [sub], options, filter && limit);
+                : filterElements(root, [sub], options, positional && limit);
         }
 
-        if (!filter) return elements;
+        if (!positional) return elements;
 
         const result = filterByPosition(
-            filter.name,
+            positional.name,
             elements.slice(0, limit),
-            filter.data,
+            positional.data,
             position,
             options,
             partLimit,
@@ -445,9 +450,7 @@ function findFilterElements(
                 type === SelectorType.Adjacent
             ) {
                 // If we have a sibling traversal, we need to also look at the siblings.
-                root = DomUtils.removeSubsets(
-                    appendNextSiblings(result),
-                ) as Element[];
+                root = DomUtils.removeSubsets(appendNextSiblings(result));
             }
 
             options = {
@@ -501,6 +504,7 @@ function find(
  * Get each passed node, followed by its next siblings, visiting each
  * sibling once.
  * @param root - Node(s) to add the next siblings of.
+ * @returns The nodes, each followed by its next siblings.
  */
 function appendNextSiblings(root: AnyNode | AnyNode[]): AnyNode[] {
     const nodes = Array.isArray(root) ? root : [root];
