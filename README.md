@@ -30,8 +30,8 @@ npm install cheerio-select
 ## Usage
 
 ```js
-import { parseDocument } from "htmlparser2";
 import { select, filter, is, some } from "cheerio-select";
+import { parseDocument } from "htmlparser2";
 
 const document = parseDocument("<html><body><div></div></body></html>");
 

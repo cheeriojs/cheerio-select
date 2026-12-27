@@ -4,7 +4,15 @@ import type { PseudoSelector, Selector } from "css-what";
  * Positional pseudo filters supported by cheerio-select.
  */
 export type Filter =
-    "first" | "last" | "eq" | "nth" | "gt" | "lt" | "even" | "odd" | "not";
+    | "first"
+    | "last"
+    | "eq"
+    | "nth"
+    | "gt"
+    | "lt"
+    | "even"
+    | "odd"
+    | "not";
 
 /**
  * Set of positional filter names.

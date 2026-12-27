@@ -348,7 +348,7 @@ function findFilterElements(
         lastTraversalIndex--;
     }
 
-    for (let start = 0; ; ) {
+    for (let start = 0; ;) {
         let filterIndex = start;
         while (
             filterIndex < selector.length &&

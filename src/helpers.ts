@@ -1,5 +1,6 @@
 import type { Selector } from "css-what";
 import type { AnyNode } from "domhandler";
+
 import { isFilter } from "./positionals.js";
 
 /**
