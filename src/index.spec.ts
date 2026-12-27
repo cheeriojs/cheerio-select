@@ -193,7 +193,7 @@ describe("index", () => {
         expect(select("p:odd, p:even", dom, {}, 2)).toStrictEqual(
             paragraphs.slice(0, 2),
         );
-        expect(select("p:odd, p:even", dom, {}, -1)).toStrictEqual([]);
+        expect(select("p:gt(0)", dom, {}, -1)).toStrictEqual([]);
         expect(select(() => true, dom, {}, 2)).toStrictEqual(
             paragraphs.slice(0, 2),
         );
