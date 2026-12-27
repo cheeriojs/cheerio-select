@@ -304,7 +304,7 @@ export function select(
     limit = Number.POSITIVE_INFINITY,
 ): Element[] {
     if (typeof selector === "function") {
-        return find(root, selector);
+        return find(root, selector, limit);
     }
 
     const [plain, filtered] = groupSelectors(parse(selector));
@@ -322,13 +322,13 @@ export function select(
         return [];
     }
 
-    // If there was only a single selector, just return the result
-    if (results.length === 1) {
-        return results[0];
-    }
+    // If there was only a single selector, use its result; otherwise sort, filtering for duplicates
+    const result =
+        results.length === 1 ? results[0] : DomUtils.uniqueSort(results.flat());
 
-    // Sort results, filtering for duplicates
-    return DomUtils.uniqueSort(results.flat());
+    // Positional groups can find more than `limit` elements; keep as many as `DomUtils.find` would.
+    if (result.length > limit) result.length = Math.max(Math.ceil(limit), 0);
+    return result;
 }
 
 /**

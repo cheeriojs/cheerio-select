@@ -329,4 +329,19 @@ describe("index", () => {
             expect(ids(select("li:first.x + li", dom))).toStrictEqual(["b"]);
         });
     });
+
+    it("should return at most `limit` elements", () => {
+        const dom = parseDocument("<p>Paragraph".repeat(10));
+        const paragraphs = select("p", dom);
+        expect(select("p:gt(0)", dom, {}, 2)).toStrictEqual(
+            paragraphs.slice(1, 3),
+        );
+        expect(select("p:odd, p:even", dom, {}, 2)).toStrictEqual(
+            paragraphs.slice(0, 2),
+        );
+        expect(select("p:gt(0)", dom, {}, -1)).toStrictEqual([]);
+        expect(select(() => true, dom, {}, 2)).toStrictEqual(
+            paragraphs.slice(0, 2),
+        );
+    });
 });
