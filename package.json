@@ -1,5 +1,4 @@
 {
-    "type": "commonjs",
     "name": "cheerio-select",
     "description": "CSS selector engine supporting jQuery selectors",
     "version": "2.1.0",
@@ -14,30 +13,29 @@
         "type": "git",
         "url": "git://github.com/cheeriojs/cheerio-select.git"
     },
-    "directories": {
-        "lib": "lib/"
-    },
-    "main": "lib/index.js",
-    "types": "lib/index.d.ts",
-    "module": "lib/esm/index.js",
+    "type": "module",
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
     "exports": {
-        "import": "./lib/esm/index.js",
-        "require": "./lib/index.js"
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        },
+        "./package.json": "./package.json"
     },
     "files": [
-        "lib/**/*",
+        "dist",
         "!**/*.map"
     ],
     "scripts": {
-        "build": "npm run build:cjs && npm run build:esm",
-        "build:cjs": "tsc",
-        "build:esm": "npm run build:cjs -- --module esnext --target es2019 --outDir lib/esm && echo '{\"type\":\"module\"}' > lib/esm/package.json",
+        "build": "tsc -p tsconfig.build.json",
         "format": "npm run format:es && npm run format:biome",
         "format:biome": "biome check --write .",
         "format:es": "npm run lint:es -- --fix",
-        "lint": "npm run lint:es && npm run lint:biome",
+        "lint": "npm run lint:es && npm run lint:ts && npm run lint:biome",
         "lint:biome": "biome check .",
         "lint:es": "eslint .",
+        "lint:ts": "tsc",
         "prepare": "npm run build",
         "test": "npm run test:vi && npm run lint",
         "test:vi": "vitest run"

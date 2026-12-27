@@ -3,7 +3,7 @@ import { type AnyNode, Element, isTag, Text } from "domhandler";
 import * as DomUtils from "domutils";
 import * as htmlparser2 from "htmlparser2";
 import { expect } from "vitest";
-import { select } from "../../src";
+import { select } from "../../src/index.js";
 
 function getDOMFromPath(
     file: string,

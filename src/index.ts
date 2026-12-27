@@ -297,7 +297,7 @@ export function select(
     selector: string | ((element: Element) => boolean),
     root: AnyNode | AnyNode[],
     options: Options = {},
-    limit = Number.POSITIVE_INFINITY,
+    limit: number = Number.POSITIVE_INFINITY,
 ): Element[] {
     if (typeof selector === "function") {
         return find(root, selector, limit);
