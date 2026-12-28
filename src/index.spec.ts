@@ -126,6 +126,24 @@ describe("index", () => {
         expect(select("div:has(div:not(b) p:first)", dom)).toHaveLength(0);
     });
 
+    it("should search :has() from the element after another positional", () => {
+        const siblings = parseDocument(
+            "<section><div></div><p></p><span></span></section>",
+        );
+        // The `span` follows the `p`, not the `div`.
+        expect(
+            select("section:has(div:lt(50) + span:first)", siblings),
+        ).toHaveLength(0);
+
+        const nested = parseDocument(
+            "<section><div><span></span></div></section>",
+        );
+        // The inner `:not()` is not limited to the elements of the outer one.
+        expect(
+            select("section:first:not(:has(span:not(div:first span)))", nested),
+        ).toStrictEqual(nested.children);
+    });
+
     it("should test each element once per nested :has()", () => {
         const count = 12;
         const dom = parseDocument("<div>".repeat(count));
