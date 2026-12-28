@@ -9,13 +9,9 @@ import { type AnyNode, type Document, type Element, isTag } from "domhandler";
 import * as DomUtils from "domutils";
 
 import {
-    ANY_WITH_SCOPE,
-    type Anchor,
-    anchor,
     copy,
     getDocumentRoot,
     groupSelectors,
-    hasScope,
     isAtSiblings,
     isSibling,
     link,
@@ -370,201 +366,48 @@ export function selectInContext(
     });
     // The roots in document order.
     const nodes = Array.isArray(root) ? DomUtils.uniqueSort(root) : root;
-
-    const hasLeadingSibling = selectorGroups.some(([leading]) =>
-        isSibling(leading.type),
-    );
-    const scoped = { ...options, context: options.context ?? root };
-    // Each context part searches where its joined selector would: a plain one the roots, with their next siblings after `:scope +`, a positional one from its matches.
-    const regions = contextGroups.map((group, index) => {
-        if (group.some((token) => isFilter(token))) return "positional";
-        const [first] = group;
-        if (first.type !== SelectorType.Pseudo || first.name !== "scope") {
-            return isSibling(first.type) ? "siblings" : "roots";
+    // Join a selector part to every context part.
+    const join = (group: Selector[]) =>
+        contextGroups.map((part, index) =>
+            copy(link(part, types[index], group)),
+        );
+    const [plain, positional] = groupSelectors(selectorGroups);
+    const results = positional.map((group) => {
+        // The first positional counts over the matches in all context parts.
+        const index = group.findIndex((token) => isFilter(token));
+        const before = group.slice(0, index);
+        if (before.length === 0 || isTraversal(before[before.length - 1])) {
+            before.push(UNIVERSAL_SELECTOR);
         }
-        const type = group.length > 1 ? group[1].type : types[index];
-        if (isSibling(type)) return "siblings";
-        // After a bare `:scope`, the selector part's combinator decides.
-        return group.length === 1 && type === SelectorType.Descendant
-            ? "scope"
-            : "roots";
-    });
-    // One plain context part is joined to each selector part.
-    if (
-        regions.length === 1 &&
-        (regions[0] === "roots" || regions[0] === "siblings")
-    ) {
-        return selectParsed(
-            selectorGroups.map((group) =>
-                link(copy(contextGroups[0]), types[0], group),
-            ),
-            nodes,
-            options,
+        const { name, data } = group[index] as CheerioSelector;
+        const limit = getLimit(
+            name,
+            // eslint-disable-next-line unicorn/prefer-number-coercion -- Preserve integer-prefix parsing of selector arguments.
+            data ? Number.parseInt(data, 10) : Number.NaN,
+            Number.POSITIVE_INFINITY,
         );
-    }
-
-    // A copy, as css-select may read own properties only and ours are added.
-    const pseudos: NonNullable<Options["pseudos"]> = { ...options.pseudos };
-    // Combine the context parts of a region that have the same combinator.
-    const getAnchors = (
-        region: (typeof regions)[number],
-        getTest: (
-            groups: Selector[][],
-            type: Selector["type"],
-        ) => (element: Element) => boolean,
-    ): Anchor[] =>
-        types.flatMap((type, first) => {
-            const groups = contextGroups.filter(
-                (_group, index) =>
-                    types[index] === type && regions[index] === region,
-            );
-            if (types.indexOf(type) < first || groups.length === 0) return [];
-            // Parsed pseudo-class names are lowercase, so selectors can't refer to this one.
-            const name = `Context ${Object.keys(pseudos).length}`;
-            pseudos[name] = getTest(groups, type);
-            const pseudo: Selector = {
-                type: SelectorType.Pseudo,
-                name,
-                data: null,
-            };
-            return [{ pseudo, type }];
-        });
-    // Plain context parts are tested on the elements a search reaches, once each.
-    const getPlainAnchors = (
-        region: (typeof regions)[number],
-        suffix: Selector[] = [],
-    ) =>
-        getAnchors(region, (groups) =>
-            remember(
-                compileToken<AnyNode, Element>(
-                    groups.map((group) => [...copy(group), ...suffix]),
-                    scoped,
-                ),
-            ),
+        const [inPlain, inPositional] = groupSelectors(join(before)).map(
+            (groups) => selectParsed(groups, nodes, options, limit),
         );
-    const plain = getPlainAnchors("roots");
-    // For selector parts with their own `:scope`, css-select must not add one to the context part.
-    const unscoped = selectorGroups.some(hasScope)
-        ? getPlainAnchors("roots", [ANY_WITH_SCOPE])
-        : [];
-    const siblings = getPlainAnchors("siblings");
-    // In a list of nodes, a leading `:scope` and a space also reach the scope itself.
-    const scope = getPlainAnchors("scope").map((part) => ({
-        ...part,
-        canStartAtMatch: Array.isArray(scoped.context),
-    }));
-    const matches: AnyNode[][] = [];
-    const positional = getAnchors("positional", (groups, type) => {
-        const members = selectParsed(groups, nodes, options);
-        matches.push(
-            isSibling(type) || hasLeadingSibling
-                ? appendNextSiblings(members)
-                : members,
-        );
-        const set = new Set(members);
-        return (element) => set.has(element);
-    });
-
-    const searchOptions = { ...options, pseudos, rootFunc: boolbase.trueFunc };
-    // After a positional, nested selectors aren't scoped, and a positional `:not()` counts over the elements found.
-    const afterPositional = {
-        relativeSelector: false,
-        shouldScopeToElements: true,
-    };
-    const kinds: {
-        region: AnyNode | AnyNode[];
-        getParts: (group: Selector[]) => Anchor[];
-        options: FilterOptions;
-    }[] = [];
-    if (plain.length > 0 || scope.length > 0) {
-        kinds.push({
-            region: nodes,
-            getParts: (group) => [
-                ...(hasScope(group) ? unscoped : plain),
-                ...scope,
-            ],
-            options: searchOptions,
-        });
-    }
-    if (siblings.length > 0 || (scope.length > 0 && hasLeadingSibling)) {
-        kinds.push({
-            region: appendNextSiblings(nodes),
-            getParts: ([leading]) =>
-                isSibling(leading.type) ? [...siblings, ...scope] : siblings,
-            options: { ...searchOptions, context: scoped.context },
-        });
-    }
-    // Positional parts search from their matches, which can lie outside the roots (`:first + ul`).
-    const reached = DomUtils.uniqueSort(matches.flat());
-    if (positional.length > 0) {
-        kinds.push({
-            region: reached,
-            getParts: () => positional,
-            options: {
-                ...searchOptions,
-                ...afterPositional,
-                context: scoped.context,
+        return findFilterElements(
+            merge([inPlain, inPositional]),
+            group.slice(index),
+            {
+                ...options,
+                // After a positional, nested selectors aren't scoped, and a positional `:not()` counts over the elements found.
+                ...(inPositional.length > 0 && {
+                    relativeSelector: false,
+                    shouldScopeToElements: true,
+                }),
             },
-        });
-    }
-    // The matches of `groups` for each kind.
-    const search = (groups: Selector[][]) =>
-        kinds.map(({ region, getParts, options }) =>
-            selectParsed(
-                groups.map((group) => anchor(getParts(group), group)),
-                region,
-                options,
-            ),
+            false,
+            Number.POSITIVE_INFINITY,
         );
-
-    // With several kinds, a selector part is found up to its first positional, which then counts over the matches of all.
-    const [plainGroups, positionalGroups] =
-        kinds.length > 1 || siblings.length > 0
-            ? groupSelectors(selectorGroups)
-            : [selectorGroups, []];
-    const results = [
-        ...search(plainGroups),
-        ...positionalGroups.map((group) => {
-            const index = group.findIndex((token) => isFilter(token));
-            const before = group.slice(0, index);
-            if (before.length === 0 || isTraversal(before[before.length - 1])) {
-                before.push(UNIVERSAL_SELECTOR);
-            }
-            const found = search([before]);
-            const isAfterPositional = found.some(
-                (list, kind) =>
-                    kinds[kind].region === reached && list.length > 0,
-            );
-            return findFilterElements(
-                merge(found),
-                group.slice(index),
-                isAfterPositional
-                    ? { ...searchOptions, ...afterPositional }
-                    : searchOptions,
-                false,
-                Number.POSITIVE_INFINITY,
-            );
-        }),
-    ];
-    return merge(results);
-}
-
-/**
- * Test each element at most once.
- * @param isMatch Function to remember the results of.
- */
-function remember(
-    isMatch: (element: Element) => boolean,
-): (element: Element) => boolean {
-    const results = new Map<Element, boolean>();
-    return (element) => {
-        let result = results.get(element);
-        if (result === undefined) {
-            result = isMatch(element);
-            results.set(element, result);
-        }
-        return result;
-    };
+    });
+    return merge([
+        selectParsed(plain.flatMap(join), nodes, options),
+        ...results,
+    ]);
 }
 
 function selectParsed(

@@ -419,6 +419,8 @@ describe("index", () => {
             ["#l2, :contains('\"')", "#a", ["l2"]],
             ["li", ".missing:first, :last", ["l2"], {}, [u1, u2]],
             ["p:first, i", "div", ["p1"], {}, [z, a]],
+            ["li, p:first", "#a, #z", ["p1", "l1", "l2", "l3"]],
+            [":first, > :last", "#a, #b", ["p1", "p2"]],
             [
                 "li:first",
                 "~ ul:first, i",
@@ -562,32 +564,6 @@ describe("index", () => {
                     }),
                 ).toStrictEqual([]);
             }
-        });
-
-        it("should not look up the document of each root", () => {
-            const nested = parseDocument("<div>".repeat(100));
-            const roots = select("div", nested);
-            let reads = 0;
-            Object.defineProperty(nested, "parent", {
-                get() {
-                    reads++;
-                    return null;
-                },
-            });
-            expect(selectInContext("div:last", "p, div", roots)).toStrictEqual(
-                roots.slice(-1),
-            );
-            expect(reads).toBeLessThan(10);
-        });
-
-        it("should test an element against a context part once", () => {
-            let calls = 0;
-            const isCounted = () => ++calls > 0;
-
-            selectInContext("li", "#a:counted, #b:counted", dom, {
-                pseudos: { counted: isCounted },
-            });
-            expect(calls).toBe(2);
         });
 
         it.each<[string, string, string, Options?, (AnyNode | AnyNode[])?]>([

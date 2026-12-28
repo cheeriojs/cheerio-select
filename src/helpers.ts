@@ -1,4 +1,4 @@
-import { isTraversal, parse, type Selector, SelectorType } from "css-what";
+import { isTraversal, type Selector, SelectorType } from "css-what";
 import type { AnyNode, Element } from "domhandler";
 import * as DomUtils from "domutils";
 import { isFilter } from "./positionals.js";
@@ -40,21 +40,6 @@ export const UNIVERSAL_SELECTOR: Selector = {
 };
 
 /**
- * Matches every element: `[id^=""]` never does, so css-select drops the `:not()`.
- * Its `:scope` keeps css-select from adding one to the selector.
- */
-export const ANY_WITH_SCOPE: Selector = parse(':not(:scope[id^=""])')[0][0];
-
-/** Context parts with the same combinator. */
-export interface Anchor {
-    /** Pseudo-class that matches what they match. */
-    pseudo: Selector;
-    type: Selector["type"];
-    /** Whether an element they match can also be the start of the selector part. */
-    canStartAtMatch?: boolean;
-}
-
-/**
  * Join results in document order. Sorting a long result costs more than finding
  * it, so a single one is returned as it is.
  * @param results Results to join.
@@ -64,26 +49,6 @@ export function merge(results: Element[][]): Element[] {
     return found.length > 1
         ? DomUtils.uniqueSort(found.flat())
         : (found[0] ?? []);
-}
-
-/**
- * Start at an element that a context part reaches: `:is(:Context-T T *, …) rest`.
- * @param anchors Context parts to start from.
- * @param group Selector part to start there.
- */
-export function anchor(anchors: Anchor[], group: Selector[]): Selector[] {
-    const start = isTraversal(group[0]) ? 1 : 0;
-    const end = [...group.slice(0, start), ANY_WITH_SCOPE];
-    const data = anchors.map(({ pseudo, type }) => link([pseudo], type, end));
-    if (start === 0) {
-        for (const { pseudo, canStartAtMatch } of anchors) {
-            if (canStartAtMatch) data.push([pseudo, ...end]);
-        }
-    }
-    return [
-        { type: SelectorType.Pseudo, name: "is", data },
-        ...copy(group.slice(start)),
-    ];
 }
 
 /**
@@ -121,25 +86,6 @@ export function link(
  */
 export function isSibling(type: Selector["type"]): boolean {
     return type === SelectorType.Sibling || type === SelectorType.Adjacent;
-}
-
-/**
- * Check whether a selector part has a `:scope`, also inside another pseudo, up
- * to its first positional. Css-select adds one to selectors without it.
- * @param group Selector part to check.
- */
-export function hasScope(group: Selector[]): boolean {
-    for (const token of group) {
-        if (isFilter(token)) return false;
-        if (
-            token.type === SelectorType.Pseudo &&
-            (token.name === "scope" ||
-                (Array.isArray(token.data) && token.data.some(hasScope)))
-        ) {
-            return true;
-        }
-    }
-    return false;
 }
 
 /**
