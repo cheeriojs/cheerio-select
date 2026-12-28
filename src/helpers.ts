@@ -22,13 +22,28 @@ export function isHtmlTemplate(node: AnyNode): boolean {
  * closest HTML template, as its contents form a tree of their own.
  * @param node Node to inspect.
  * @param options `root` is used instead of the node's document.
+ * @param roots Roots found by earlier calls, by ancestor, so that nested nodes don't each walk to the top.
  */
-export function getDocumentRoot(node: AnyNode, options: Options): AnyNode {
-    while (node.parent) {
-        node = node.parent;
-        if (!options.xmlMode && isHtmlTemplate(node)) return node;
+export function getDocumentRoot(
+    node: AnyNode,
+    options: Options,
+    roots?: Map<AnyNode, AnyNode>,
+): AnyNode {
+    let top = node;
+    let root: AnyNode | undefined;
+    while (!root && top.parent) {
+        top = top.parent;
+        root = !options.xmlMode && isHtmlTemplate(top) ? top : roots?.get(top);
     }
-    return options.root ?? node;
+    root ??= options.root ?? top;
+    if (roots) {
+        let ancestor = node.parent;
+        while (ancestor && !roots.has(ancestor)) {
+            roots.set(ancestor, root);
+            ancestor = ancestor === root ? null : ancestor.parent;
+        }
+    }
+    return root;
 }
 
 /**

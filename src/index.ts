@@ -260,6 +260,8 @@ function filterBySelector(
          */
         selector = [...selector, SCOPE_PSEUDO];
         const trees = new Map<AnyNode | AnyNode[], AnyNode[]>();
+        const roots =
+            elements.length > 1 ? new Map<AnyNode, AnyNode>() : undefined;
         // An empty list has no document; searching it runs the selector as usual.
         if (elements.length === 0)
             trees.set(options.root ?? elements, elements);
@@ -271,7 +273,7 @@ function filterBySelector(
                 ({ parent } = element);
                 const root = options.shouldScopeToElements
                     ? elements
-                    : getDocumentRoot(element, options);
+                    : getDocumentRoot(element, options, roots);
                 context = trees.get(root) ?? [];
                 trees.set(root, context);
             }

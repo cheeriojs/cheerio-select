@@ -472,6 +472,22 @@ describe("index", () => {
             },
         );
 
+        it("should look up the root of nested elements once", () => {
+            const dom = parseDocument("<div>".repeat(100));
+            const elements = select("div", dom);
+            let reads = 0;
+            Object.defineProperty(dom, "parent", {
+                get() {
+                    reads++;
+                    return null;
+                },
+            });
+            expect(filter("div > div:last", elements)).toStrictEqual(
+                elements.slice(-1),
+            );
+            expect(reads).toBeLessThan(10);
+        });
+
         it("should search the children of an SVG template", () => {
             const svg = '<svg><template><g id="in"></g></template></svg>';
             const dom = parseDocument(svg);
