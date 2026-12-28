@@ -459,6 +459,22 @@ describe("index", () => {
             ["li:not(ul > li:first)", "p:first, #b", ["l4"]],
             // `#z` has no parent element, so css-select doesn't scope `#b` to it.
             ["p", "#b, #missing", ["p2"], { context: [z] }],
+            // A selector part with its own `:scope` can have context parts above the scope; `p` can't.
+            [":scope", "#a, #missing", ["u1"], { context: [u1] }, [u1]],
+            [
+                ":scope > li, p",
+                "#a, #missing",
+                ["l1"],
+                { context: [u1] },
+                [u1, p1],
+            ],
+            [
+                "li:not(:scope):first",
+                "#a, :missing:first",
+                ["l1"],
+                { context: [u1], pseudos: { missing: () => false } },
+                [u1],
+            ],
             // A single root is searched below, not matched itself.
             ["ul", "#a, #z", ["u2"], { context: [a] }, u1],
         ])(
@@ -510,6 +526,22 @@ describe("index", () => {
                     }),
                 ).toStrictEqual([]);
             }
+        });
+
+        it("should look up the document of nested roots once", () => {
+            const nested = parseDocument("<div>".repeat(100));
+            const roots = select("div", nested);
+            let reads = 0;
+            Object.defineProperty(nested, "parent", {
+                get() {
+                    reads++;
+                    return null;
+                },
+            });
+            expect(selectInContext("div:last", "p, div", roots)).toStrictEqual(
+                roots.slice(-1),
+            );
+            expect(reads).toBeLessThan(10);
         });
 
         it("should find all context parts in one search", () => {

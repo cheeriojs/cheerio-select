@@ -13,6 +13,26 @@ export function getDocumentRoot(node: AnyNode): AnyNode {
 }
 
 /**
+ * Get the roots of the documents some nodes are in, visiting each ancestor once.
+ * @param nodes Nodes to inspect.
+ */
+export function getDocumentRoots(nodes: AnyNode[]): AnyNode[] {
+    const seen = new Set<AnyNode>();
+    const roots: AnyNode[] = [];
+    for (let node of nodes) {
+        while (node.parent && !seen.has(node)) {
+            seen.add(node);
+            node = node.parent;
+        }
+        if (!seen.has(node)) {
+            seen.add(node);
+            roots.push(node);
+        }
+    }
+    return roots;
+}
+
+/**
  * Split selectors into plain selectors and selectors using positional filters.
  * @param selectors Selector groups to split into plain and positional selectors.
  */
@@ -93,4 +113,23 @@ export function link(
  */
 export function isSibling(type: Selector["type"]): boolean {
     return type === SelectorType.Sibling || type === SelectorType.Adjacent;
+}
+
+/**
+ * Check whether a selector part has a `:scope`, also inside another pseudo, up
+ * to its first positional. Css-select adds one to selectors without it.
+ * @param group Selector part to check.
+ */
+export function hasScope(group: Selector[]): boolean {
+    for (const token of group) {
+        if (isFilter(token)) return false;
+        if (
+            token.type === SelectorType.Pseudo &&
+            (token.name === "scope" ||
+                (Array.isArray(token.data) && token.data.some(hasScope)))
+        ) {
+            return true;
+        }
+    }
+    return false;
 }

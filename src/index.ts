@@ -11,7 +11,9 @@ import * as DomUtils from "domutils";
 import {
     anchor,
     getDocumentRoot,
+    getDocumentRoots,
     groupSelectors,
+    hasScope,
     isSibling,
     link,
     merge,
@@ -31,6 +33,8 @@ const SCOPE_PSEUDO: Selector = {
     name: "scope",
     data: null,
 };
+/** Matches every element. Its `:scope` keeps css-select from adding one to the selector. */
+const ANY_WITH_SCOPE = ":is(:scope, :not(:scope))";
 
 /**
  * Options for cheerio-select queries.
@@ -403,23 +407,39 @@ export function selectInContext(
         return isScopeSibling ? "siblings" : "roots";
     });
     // Plain parts match anywhere in the document, as in the joined selector, unless css-select adds `:scope`.
-    const tops = [nodes].flat().map(getDocumentRoot);
-    // Find each context part once, plain ones in the document and positional ones from the roots, those with the same combinator together.
-    const [plain, siblings, positional] = (
-        ["roots", "siblings", "positional"] as const
+    const tops = getDocumentRoots([nodes].flat());
+    // Find each context part once, plain ones in the document and positional ones from the roots, those with the same combinator together. For selector parts with their own `:scope`, plain ones are found without an added one, too.
+    const [unscoped, plain, siblings, positional] = (
+        ["unscoped", "roots", "siblings", "positional"] as const
     ).map((region) =>
         types
             .filter((type, index) => types.indexOf(type) === index)
             .flatMap((type) => {
                 const groups = contextGroups.filter(
                     (_group, index) =>
-                        types[index] === type && regions[index] === region,
+                        types[index] === type &&
+                        regions[index] ===
+                            (region === "unscoped" ? "roots" : region),
                 );
-                if (groups.length === 0) return [];
+                if (
+                    groups.length === 0 ||
+                    (region === "unscoped" && !selectorGroups.some(hasScope))
+                ) {
+                    return [];
+                }
                 const members =
                     region === "positional"
                         ? selectParsed(groups, nodes, options)
-                        : selectParsed(groups, tops, scoped);
+                        : selectParsed(
+                              region === "unscoped"
+                                  ? groups.map((group) => [
+                                        ...structuredClone(group),
+                                        ...parse(ANY_WITH_SCOPE)[0],
+                                    ])
+                                  : groups,
+                              tops,
+                              scoped,
+                          );
                 const set = new Set<AnyNode>(members);
                 // Parsed pseudo-class names are lowercase, so selectors can't refer to this one.
                 const name = `Context ${region} ${type}`;
@@ -461,7 +481,14 @@ export function selectInContext(
     const search = (groups: Selector[][]) =>
         kinds.map(([anchors, region, shouldScopeToElements]) =>
             selectParsed(
-                groups.map((group) => anchor(anchors, group)),
+                groups.map((group) =>
+                    anchor(
+                        anchors === plain && hasScope(group)
+                            ? unscoped
+                            : anchors,
+                        group,
+                    ),
+                ),
                 region,
                 { ...searchOptions, shouldScopeToElements },
             ),
