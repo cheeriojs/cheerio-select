@@ -395,15 +395,26 @@ function findFilterElements(
          * pseudo. Filtering stops at the limit of a positional; the part after
          * the last positional is filtered in full.
          */
-        const elements =
-            sub.length === 0
-                ? (Array.isArray(root)
-                      ? root
-                      : DomUtils.getChildren(root)
-                  ).filter(isTag)
-                : shouldSearch
-                  ? findElements(root, [sub], options, limit)
-                  : filterElements(root, [sub], options, filter && limit);
+        let elements: Element[];
+        if (sub.length === 0) {
+            const nodes = Array.isArray(root)
+                ? root
+                : DomUtils.getChildren(root);
+            if (filter?.name === "first") {
+                const first = nodes.find(
+                    (node, index): node is Element =>
+                        // eslint-disable-next-line unicorn/no-computed-property-existence-check -- Skip holes, like `filter`.
+                        index in nodes && isTag(node),
+                );
+                elements = first ? [first] : [];
+            } else {
+                elements = nodes.filter(isTag);
+            }
+        } else {
+            elements = shouldSearch
+                ? findElements(root, [sub], options, limit)
+                : filterElements(root, [sub], options, filter && limit);
+        }
 
         if (!filter) return elements;
 

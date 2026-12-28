@@ -110,6 +110,9 @@ describe("index", () => {
         expect(filter("p", ps)).toHaveLength(2);
         expect(filter("div p", ps)).toHaveLength(2);
         expect(filter(":first", ps)).toHaveLength(1);
+        const [text, p] = parseDocument("Text<p>").children;
+        // biome-ignore lint/suspicious/noSparseArray: Test a missing slot.
+        expect(filter(":first", [, text, p])).toStrictEqual([p]);
         expect(filter("p:first", ps)).toHaveLength(1);
         expect(filter("div p:first", ps)).toHaveLength(1);
         expect(filter("div:first p:first", ps)).toHaveLength(1);
