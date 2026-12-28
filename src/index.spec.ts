@@ -360,6 +360,12 @@ describe("index", () => {
         );
     });
 
+    it("should search the next siblings of the root only after a leading sibling combinator", () => {
+        const siblings = parseDocument("<b></b><p><i></i></p>");
+        const [root] = select("b", siblings);
+        expect(select("i, + p", root)).toStrictEqual(select("p", siblings));
+    });
+
     describe("selectInContext", () => {
         const dom = parseDocument(
             '<div id="outer"><div id="a"><p id="p1"></p>' +

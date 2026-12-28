@@ -141,3 +141,14 @@ export function hasScope(group: Selector[]): boolean {
     }
     return false;
 }
+
+/**
+ * Check whether a selector starts with `+` or `~` at the scope.
+ * @param group Selector to check.
+ */
+export function isAtSiblings(group: Selector[]): boolean {
+    const [first] = group;
+    const isScope =
+        first.type === SelectorType.Pseudo && first.name === "scope";
+    return isSibling((isScope && group.length > 1 ? group[1] : first).type);
+}

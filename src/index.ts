@@ -16,6 +16,7 @@ import {
     getDocumentRoot,
     groupSelectors,
     hasScope,
+    isAtSiblings,
     isSibling,
     link,
     merge,
@@ -578,9 +579,14 @@ function selectParsed(
         findFilterElements(root, sel, options, true, limit),
     );
 
-    // Plain selectors can be queried in a single go
-    if (plain.length > 0) {
-        results.push(findElements(root, plain, options, limit));
+    // Plain selectors can be queried in a single go. `+` or `~` at the scope adds the roots' next siblings, which the others must not reach.
+    for (const shouldReachSiblings of [true, false]) {
+        const groups = plain.filter(
+            (group) => isAtSiblings(group) === shouldReachSiblings,
+        );
+        if (groups.length > 0) {
+            results.push(findElements(root, groups, options, limit));
+        }
     }
 
     if (results.length === 0) {
