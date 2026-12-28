@@ -23,6 +23,7 @@ import {
     type Filter,
     getLimit,
     isFilter,
+    parsePosition,
 } from "./positionals.js";
 
 const adapter = { ...DomUtils, isTag };
@@ -382,8 +383,7 @@ export function selectInContext(
         const { name, data } = group[index] as CheerioSelector;
         const limit = getLimit(
             name,
-            // eslint-disable-next-line unicorn/prefer-number-coercion -- Preserve integer-prefix parsing of selector arguments.
-            data ? Number.parseInt(data, 10) : Number.NaN,
+            parsePosition(data),
             Number.POSITIVE_INFINITY,
         );
         const [inPlain, inPositional] = groupSelectors(join(before)).map(
@@ -491,9 +491,7 @@ function findFilterElements(
                 ? totalLimit
                 : Number.POSITIVE_INFINITY;
 
-        const position =
-            // eslint-disable-next-line unicorn/prefer-number-coercion -- Preserve integer-prefix parsing of selector arguments.
-            filter?.data ? Number.parseInt(filter.data, 10) : Number.NaN;
+        const position = parsePosition(filter?.data);
 
         /*
          * Set the number of elements to retrieve.
