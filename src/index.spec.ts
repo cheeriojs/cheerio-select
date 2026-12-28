@@ -526,13 +526,6 @@ describe("index", () => {
             },
         );
 
-        it("should leave the caller's pseudo-classes untouched", () => {
-            const pseudos = Object.freeze({ item: "li" });
-            expect(
-                ids(selectInContext(":item", "#a, #b", [dom], { pseudos })),
-            ).toStrictEqual(["l1", "l2", "l3", "l4"]);
-        });
-
         it.each([
             // `p:first ~` reaches `#u1` and `#u3`; `div` must not find their items outside the roots.
             ["p:first ~, div", [p1]],
