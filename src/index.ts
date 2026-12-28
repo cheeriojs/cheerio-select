@@ -90,14 +90,11 @@ function filterByPosition(
     filter: Filter,
     elements: Element[],
     data: Selector[][] | string | null,
+    position: number,
     options: FilterOptions,
     partLimit: number,
     shouldScopeToElements: boolean,
 ): Element[] {
-    const position =
-        // eslint-disable-next-line unicorn/prefer-number-coercion -- Preserve integer-prefix parsing of selector arguments.
-        typeof data === "string" ? Number.parseInt(data, 10) : Number.NaN;
-
     switch (filter) {
         case "first": {
             // Already done in `getLimit`
@@ -127,8 +124,7 @@ function filterByPosition(
             return index >= 0 &&
                 index < elements.length &&
                 (position !== -elements.length || Number(data) === position)
-                ? // eslint-disable-next-line unicorn/no-unsafe-property-key -- The index is in bounds.
-                  [elements[index]]
+                ? [elements[index]]
                 : [];
         }
         case "gt": {
@@ -377,12 +373,16 @@ function findFilterElements(
                 ? totalLimit
                 : Number.POSITIVE_INFINITY;
 
+        const position =
+            // eslint-disable-next-line unicorn/prefer-number-coercion -- Preserve integer-prefix parsing of selector arguments.
+            filter?.data ? Number.parseInt(filter.data, 10) : Number.NaN;
+
         /*
          * Set the number of elements to retrieve.
          * Eg. for :first, we only have to get a single element.
          */
         const limit = filter
-            ? getLimit(filter.name, filter.data, partLimit)
+            ? getLimit(filter.name, position, partLimit)
             : totalLimit;
 
         if (filter && limit === 0) return [];
@@ -422,6 +422,7 @@ function findFilterElements(
             filter.name,
             elements.slice(0, limit),
             filter.data,
+            position,
             options,
             partLimit,
             start > 0,
