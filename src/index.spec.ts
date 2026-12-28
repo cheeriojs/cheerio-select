@@ -417,7 +417,7 @@ describe("index", () => {
                 [a, u1, b],
             ],
             ["#l2, :contains('\"')", "#a", ["l2"]],
-            ["li", ".missing:first, :last", ["l2"], {}, [u1, u2]],
+            ["li", ".missing:first, ul:last", ["l2"], {}, [u1, u2]],
             ["p:first, i", "div", ["p1"], {}, [z, a]],
             ["li, p:first", "#a, #z", ["p1", "l1", "l2", "l3"]],
             [":first, > :last", "#a, #b", ["p1", "p2"]],
