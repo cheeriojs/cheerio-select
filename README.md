@@ -65,4 +65,4 @@ use the [`css-select`](https://github.com/fb55/css-select) library directly.
 ## License
 
 This project is licensed under the BSD-2-Clause license. See the
-[LICENSE](LICENSE) file for more info.
+[LICENSE](https://github.com/cheeriojs/cheerio-select/blob/master/LICENSE) file for more info.
