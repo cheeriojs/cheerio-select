@@ -475,6 +475,36 @@ describe("index", () => {
                 { context: [u1], pseudos: { missing: () => false } },
                 [u1],
             ],
+            // In a list of nodes, `:scope` and a space also reach the scope itself.
+            [":scope", ":scope, #missing", ["u1"], { context: [u1] }, [u1]],
+            ["ul", ":scope, #missing", ["u1", "u2"], { context: [u1] }, [u1]],
+            // Nested selectors are scoped, too: `#outer` is not in `#u1`.
+            ["li:is(#outer li)", "#u1, #z", [], { context: [u1] }, [u1]],
+            ["li:not(#outer li)", "#u1, #z", ["l1", "l2"], { context: [u1] }],
+            ["li:not(+ li)", "#u2, #z", ["l2"], { context: [u1] }],
+            // `+ ul` searches the next siblings of `#p1`; `li` must not.
+            ["li, + p", ":scope, #z", [], { context: [a] }, [p1]],
+            ["li, + p", ":scope", [], { context: [a] }, [p1]],
+            // After a positional context part, nested selectors aren't scoped.
+            [
+                "li:not(#outer li)",
+                "#z, p:first ~ ul",
+                [],
+                { context: [p1] },
+                [p1],
+            ],
+            [
+                "li:first:has(> ul)",
+                "#z, p:first ~ ul",
+                ["l1"],
+                { context: [p1] },
+                [p1],
+            ],
+            // `:scope` is the root, not its next siblings. Nothing is scoped after a positional.
+            ["li:not(:scope li)", "~ ul, + ul", ["l1", "l2", "l3"], {}, [p1]],
+            ["li:first:has(> ul)", "~ ul, + ul", ["l1"], {}, [p1]],
+            // Only in a list of nodes does `:scope` and a space reach the scope.
+            ["ul", ":scope, #missing", ["u2"], { context: u1 }, [a]],
             // A single root is searched below, not matched itself.
             ["ul", "#a, #z", ["u2"], { context: [a] }, u1],
         ])(
@@ -528,7 +558,7 @@ describe("index", () => {
             }
         });
 
-        it("should look up the document of nested roots once", () => {
+        it("should not look up the document of each root", () => {
             const nested = parseDocument("<div>".repeat(100));
             const roots = select("div", nested);
             let reads = 0;
@@ -544,7 +574,7 @@ describe("index", () => {
             expect(reads).toBeLessThan(10);
         });
 
-        it("should find all context parts in one search", () => {
+        it("should test an element against a context part once", () => {
             let calls = 0;
             const isCounted = () => ++calls > 0;
 

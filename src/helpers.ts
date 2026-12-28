@@ -1,4 +1,4 @@
-import { isTraversal, type Selector, SelectorType } from "css-what";
+import { isTraversal, parse, type Selector, SelectorType } from "css-what";
 import type { AnyNode, Element } from "domhandler";
 import * as DomUtils from "domutils";
 import { isFilter } from "./positionals.js";
@@ -10,26 +10,6 @@ import { isFilter } from "./positionals.js";
 export function getDocumentRoot(node: AnyNode): AnyNode {
     while (node.parent) node = node.parent;
     return node;
-}
-
-/**
- * Get the roots of the documents some nodes are in, visiting each ancestor once.
- * @param nodes Nodes to inspect.
- */
-export function getDocumentRoots(nodes: AnyNode[]): AnyNode[] {
-    const seen = new Set<AnyNode>();
-    const roots: AnyNode[] = [];
-    for (let node of nodes) {
-        while (node.parent && !seen.has(node)) {
-            seen.add(node);
-            node = node.parent;
-        }
-        if (!seen.has(node)) {
-            seen.add(node);
-            roots.push(node);
-        }
-    }
-    return roots;
 }
 
 /**
@@ -60,6 +40,21 @@ export const UNIVERSAL_SELECTOR: Selector = {
 };
 
 /**
+ * Matches every element: `[id^=""]` never does, so css-select drops the `:not()`.
+ * Its `:scope` keeps css-select from adding one to the selector.
+ */
+export const ANY_WITH_SCOPE: Selector = parse(':not(:scope[id^=""])')[0][0];
+
+/** Context parts with the same combinator. */
+export interface Anchor {
+    /** Pseudo-class that matches what they match. */
+    pseudo: Selector;
+    type: Selector["type"];
+    /** Whether an element they match can also be the start of the selector part. */
+    canStartAtMatch?: boolean;
+}
+
+/**
  * Join results in document order. Sorting a long result costs more than finding
  * it, so a single one is returned as it is.
  * @param results Results to join.
@@ -73,21 +68,34 @@ export function merge(results: Element[][]): Element[] {
 
 /**
  * Start at an element that a context part reaches: `:is(:Context-T T *, …) rest`.
- * @param anchors Pseudo-classes for the context parts, with their combinators.
+ * @param anchors Context parts to start from.
  * @param group Selector part to start there.
  */
-export function anchor(
-    anchors: { pseudo: Selector; type: Selector["type"] }[],
-    group: Selector[],
-): Selector[] {
+export function anchor(anchors: Anchor[], group: Selector[]): Selector[] {
     const start = isTraversal(group[0]) ? 1 : 0;
-    const data = anchors.map(({ pseudo, type }) =>
-        link([pseudo], type, [...group.slice(0, start), UNIVERSAL_SELECTOR]),
-    );
+    const end = [...group.slice(0, start), ANY_WITH_SCOPE];
+    const data = anchors.map(({ pseudo, type }) => link([pseudo], type, end));
+    if (start === 0) {
+        for (const { pseudo, canStartAtMatch } of anchors) {
+            if (canStartAtMatch) data.push([pseudo, ...end]);
+        }
+    }
     return [
         { type: SelectorType.Pseudo, name: "is", data },
-        ...group.slice(start),
+        ...copy(group.slice(start)),
     ];
+}
+
+/**
+ * Copy a selector part with its nested selectors, which css-select changes when it compiles them.
+ * @param group Selector part to copy.
+ */
+export function copy(group: Selector[]): Selector[] {
+    return group.map((token) =>
+        "data" in token && Array.isArray(token.data)
+            ? structuredClone(token)
+            : token,
+    );
 }
 
 /**
