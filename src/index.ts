@@ -8,7 +8,15 @@ import { isTraversal, parse, type Selector, SelectorType } from "css-what";
 import { type AnyNode, type Document, type Element, isTag } from "domhandler";
 import * as DomUtils from "domutils";
 
-import { getDocumentRoot, groupSelectors } from "./helpers.js";
+import {
+    anchor,
+    getDocumentRoot,
+    groupSelectors,
+    isSibling,
+    link,
+    merge,
+    UNIVERSAL_SELECTOR,
+} from "./helpers.js";
 import {
     type CheerioSelector,
     type Filter,
@@ -18,10 +26,6 @@ import {
 
 const adapter = { ...DomUtils, isTag };
 
-const UNIVERSAL_SELECTOR: Selector = {
-    type: SelectorType.Universal,
-    namespace: null,
-};
 const SCOPE_PSEUDO: Selector = {
     type: SelectorType.Pseudo,
     name: "scope",
@@ -303,7 +307,204 @@ export function select(
         return find(root, selector, limit);
     }
 
-    const [plain, filtered] = groupSelectors(parse(selector));
+    return selectParsed(parse(selector), root, options, limit);
+}
+
+/**
+ * Select the elements matching `selector` inside those matching `context`,
+ * like jQuery's `$(selector, context)`, where either string can be a selector
+ * list. Unless one of them is, this is `select()` with the two strings joined
+ * by a space. A context part can end in a combinator (`#a >`), and a selector
+ * part can start with one (`+ ul`). Positional pseudos such as `:first` count
+ * once over the whole result, not per context element or part. `:scope` is
+ * `options.context`, else the roots, as in `select()`.
+ * @param selector Selector used to match elements.
+ * @param context Selector for the elements to search in.
+ * @param root Root node or node list to search from.
+ * @param options Options that control this operation.
+ */
+export function selectInContext(
+    selector: string,
+    context: string,
+    root: AnyNode | AnyNode[],
+    options: Options = {},
+): Element[] {
+    const [selectorGroups, contextGroups] = [selector, context].map((text) => {
+        try {
+            return parse(text);
+        } catch (error) {
+            // A selector of only comments doesn't parse, but with ` *` it reads `*`.
+            try {
+                if (parse(`${text} *`).flat().length === 1) return [];
+            } catch {
+                // Not blank: report the error for the caller's selector.
+            }
+            throw error;
+        }
+    });
+
+    if (
+        contextGroups.length === 0 ||
+        (contextGroups.length < 2 && selectorGroups.length < 2)
+    ) {
+        return select(`${context} ${selector}`, root, options);
+    }
+
+    // A context part ends in a combinator, by default the descendant one.
+    const types = contextGroups.map((group) => {
+        const last = group[group.length - 1];
+        if (!isTraversal(last)) return SelectorType.Descendant;
+        group.pop();
+        // A bare combinator (`>`) starts at the scope. Without relative selectors it stays, to be rejected.
+        if (group.length === 0) {
+            group.push(
+                options.relativeSelector === false ? last : SCOPE_PSEUDO,
+            );
+        }
+        return last.type;
+    });
+    // The roots in document order.
+    const nodes = Array.isArray(root) ? DomUtils.uniqueSort(root) : root;
+
+    // One plain context part is joined to each selector part, with copies of its sub-selectors: css-select rewrites `:has()` arguments in place.
+    if (
+        contextGroups.length === 1 &&
+        !contextGroups[0].some((token) => isFilter(token))
+    ) {
+        return selectParsed(
+            selectorGroups.map((group) => {
+                const part = contextGroups[0].map((token) =>
+                    "data" in token && Array.isArray(token.data)
+                        ? structuredClone(token)
+                        : token,
+                );
+                return link(part, types[0], group);
+            }),
+            nodes,
+            options,
+        );
+    }
+
+    const hasLeadingSibling = selectorGroups.some(([leading]) =>
+        isSibling(leading.type),
+    );
+    const scoped = { ...options, context: options.context ?? root };
+    // A copy, as css-select may read own properties only and ours are added.
+    const pseudos: NonNullable<Options["pseudos"]> = { ...options.pseudos };
+    // Each context part searches where its joined selector would: a plain one the roots, with their next siblings after `:scope +`, a positional one from its matches.
+    const regions = contextGroups.map(([first, ...rest], index) => {
+        if ([first, ...rest].some((token) => isFilter(token)))
+            return "positional";
+        const isScopeSibling =
+            first.type === SelectorType.Pseudo && first.name === "scope"
+                ? isSibling(rest.length > 0 ? rest[0].type : types[index]) ||
+                  (rest.length === 0 && hasLeadingSibling)
+                : isSibling(first.type);
+        return isScopeSibling ? "siblings" : "roots";
+    });
+    // Plain parts match anywhere in the document, as in the joined selector, unless css-select adds `:scope`.
+    const tops = [nodes].flat().map(getDocumentRoot);
+    // Find each context part once, plain ones in the document and positional ones from the roots, those with the same combinator together.
+    const [plain, siblings, positional] = (
+        ["roots", "siblings", "positional"] as const
+    ).map((region) =>
+        types
+            .filter((type, index) => types.indexOf(type) === index)
+            .flatMap((type) => {
+                const groups = contextGroups.filter(
+                    (_group, index) =>
+                        types[index] === type && regions[index] === region,
+                );
+                if (groups.length === 0) return [];
+                const members =
+                    region === "positional"
+                        ? selectParsed(groups, nodes, options)
+                        : selectParsed(groups, tops, scoped);
+                const set = new Set<AnyNode>(members);
+                // Parsed pseudo-class names are lowercase, so selectors can't refer to this one.
+                const name = `Context ${region} ${type}`;
+                pseudos[name] = (element: Element) => set.has(element);
+                const pseudo: Selector = {
+                    type: SelectorType.Pseudo,
+                    name,
+                    data: null,
+                };
+                return [{ type, members, pseudo }];
+            }),
+    );
+    // Positional parts search from their matches, which can lie outside the roots (`:first + ul`).
+    const reached = DomUtils.uniqueSort(
+        positional.flatMap(({ type, members }) =>
+            isSibling(type) || hasLeadingSibling
+                ? appendNextSiblings(members)
+                : members,
+        ),
+    );
+    const searchOptions = {
+        ...scoped,
+        pseudos,
+        rootFunc: boolbase.trueFunc,
+        relativeSelector: false,
+    };
+    const kinds = (
+        [
+            [plain, nodes, false],
+            [
+                siblings,
+                siblings.length > 0 ? appendNextSiblings(nodes) : nodes,
+                false,
+            ],
+            [positional, reached, true],
+        ] as const
+    ).filter(([anchors]) => anchors.length > 0);
+    // The matches of `groups` for each kind. After a positional part, a positional `:not()` counts over the elements found.
+    const search = (groups: Selector[][]) =>
+        kinds.map(([anchors, region, shouldScopeToElements]) =>
+            selectParsed(
+                groups.map((group) => anchor(anchors, group)),
+                region,
+                { ...searchOptions, shouldScopeToElements },
+            ),
+        );
+
+    // With several kinds, a selector part is found up to its first positional, which then counts over the matches of all.
+    const [plainGroups, positionalGroups] =
+        kinds.length > 1
+            ? groupSelectors(selectorGroups)
+            : [selectorGroups, []];
+    const results = [
+        ...search(plainGroups),
+        ...positionalGroups.map((group) => {
+            const index = group.findIndex((token) => isFilter(token));
+            const before = group.slice(0, index);
+            if (before.length === 0 || isTraversal(before[before.length - 1])) {
+                before.push(UNIVERSAL_SELECTOR);
+            }
+            const found = search([before]);
+            return findFilterElements(
+                merge(found),
+                group.slice(index),
+                {
+                    ...searchOptions,
+                    shouldScopeToElements: found.some(
+                        (list, kind) => kinds[kind][2] && list.length > 0,
+                    ),
+                },
+                false,
+                Number.POSITIVE_INFINITY,
+            );
+        }),
+    ];
+    return merge(results);
+}
+
+function selectParsed(
+    selectors: Selector[][],
+    root: AnyNode | AnyNode[],
+    options: FilterOptions,
+    limit = Number.POSITIVE_INFINITY,
+): Element[] {
+    const [plain, filtered] = groupSelectors(selectors);
 
     const results: Element[][] = filtered.map((sel) =>
         findFilterElements(root, sel, options, true, limit),
@@ -441,11 +642,7 @@ function findFilterElements(
                 next++;
             }
 
-            const { type } = selector[next];
-            if (
-                type === SelectorType.Sibling ||
-                type === SelectorType.Adjacent
-            ) {
+            if (isSibling(selector[next].type)) {
                 // If we have a sibling traversal, we need to also look at the siblings.
                 root = DomUtils.removeSubsets(
                     appendNextSiblings(result),
@@ -486,8 +683,13 @@ function find(
     isMatch: CompiledQuery,
     limit = Number.POSITIVE_INFINITY,
 ): Element[] {
+    // A copy: `prepareContext` drops nested roots from the list it gets.
     const elements = prepareContext<AnyNode, Element>(
-        isMatch.shouldTestNextSiblings ? appendNextSiblings(root) : root,
+        isMatch.shouldTestNextSiblings
+            ? appendNextSiblings(root)
+            : Array.isArray(root)
+              ? [...root]
+              : root,
         adapter,
     );
 
