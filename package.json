@@ -25,7 +25,8 @@
         "require": "./lib/index.js"
     },
     "files": [
-        "lib/**/*"
+        "lib/**/*",
+        "!**/*.map"
     ],
     "scripts": {
         "build": "npm run build:cjs && npm run build:esm",
