@@ -25,11 +25,12 @@
         "require": "./lib/index.js"
     },
     "files": [
-        "lib/**/*"
+        "lib/**/*",
+        "!**/*.map"
     ],
     "scripts": {
         "build": "npm run build:cjs && npm run build:esm",
-        "build:cjs": "tsc --sourceRoot https://raw.githubusercontent.com/cheeriojs/cheerio-select/$(git rev-parse HEAD)/src/",
+        "build:cjs": "tsc",
         "build:esm": "npm run build:cjs -- --module esnext --target es2019 --outDir lib/esm && echo '{\"type\":\"module\"}' > lib/esm/package.json",
         "format": "npm run format:es && npm run format:biome",
         "format:biome": "biome check --write .",
