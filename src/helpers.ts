@@ -22,7 +22,7 @@ export function groupSelectors(
     const plainSelectors: Selector[][] = [];
 
     for (const selector of selectors) {
-        if (selector.some(isFilter)) {
+        if (selector.some((token) => isFilter(token))) {
             filteredSelectors.push(selector);
         } else {
             plainSelectors.push(selector);
