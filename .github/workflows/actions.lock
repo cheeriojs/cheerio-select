@@ -11,6 +11,7 @@ workflows:
     '.github/workflows/nodejs-test.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'
+        - 'coverallsapp/github-action@v2.3.8'
     '.github/workflows/publish.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-node@v7.2.0'
@@ -25,6 +26,11 @@ dependencies:
         commit: 'sha1-8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'
         owner_id: 44036562
         repo_id: 189476904
+    'coverallsapp/github-action@v2.3.8':
+        ref: 'v2.3.8'
+        commit: 'sha1-8d6379e14d29928660c4ba802d8e85393440b329'
+        owner_id: 16691566
+        repo_id: 200696780
     'dependabot/fetch-metadata@v3.1.0':
         ref: 'v3.1.0'
         commit: 'sha1-25dd0e34f4fe68f24cc83900b1fe3fe149efef98'

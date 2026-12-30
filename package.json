@@ -48,6 +48,7 @@
     },
     "devDependencies": {
         "@types/node": "^26.6.12",
+        "@vitest/coverage-v8": "^5.1.2",
         "htmlparser2": "^12.0.0",
         "jsr": "0.16.1",
         "oxfmt": "^0.84.0",
