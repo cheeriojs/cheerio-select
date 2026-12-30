@@ -27,6 +27,7 @@ const SCOPE_PSEUDO: Selector = {
     name: "scope",
     data: null,
 };
+const DESCENDANT_COMBINATOR: Selector = { type: SelectorType.Descendant };
 
 /**
  * Options for cheerio-select queries.
@@ -54,6 +55,12 @@ interface InternalOptions extends FilterOptions {
      * ancestor of an element, at every level.
      */
     hasResults?: Map<Selector[][], Map<Element, boolean>>;
+
+    /**
+     * Search like the `:has()` of css-select: below the element, and not inside
+     * of a `<template>`, unless in XML mode.
+     */
+    isHasSearch?: boolean;
 }
 
 /**
@@ -154,6 +161,7 @@ function filterByPosition(
                 filterParsed(data as Selector[][], elements, {
                     ...options,
                     rootFunc: boolbase.trueFunc,
+                    isHasSearch: false,
                     shouldScopeToElements:
                         shouldScopeToElements || options.shouldScopeToElements,
                 }),
@@ -169,12 +177,8 @@ function filterByPosition(
                 hasResults.get(selector) ?? new Map<Element, boolean>();
             hasResults.set(selector, results);
 
-            /*
-             * Only descendants of the element are searched. Without a traversal,
-             * there is no need to look for the element above every one of them.
-             */
-            const hasTraversal = selector.some((tokens) =>
-                tokens.some(isTraversal),
+            const scopedSelector = selector.map((tokens) =>
+                scopeSelector(tokens),
             );
 
             const found: Element[] = [];
@@ -187,13 +191,15 @@ function filterByPosition(
                     const elementOptions: InternalOptions = {
                         ...options,
                         context: element,
-                        relativeSelector: hasTraversal,
+                        // Already done by `scopeSelector`
+                        relativeSelector: false,
                         rootFunc: boolbase.trueFunc,
                         shouldScopeToElements: false,
                         hasResults,
+                        isHasSearch: true,
                     };
                     isMatch =
-                        selectParsed(selector, element, elementOptions, 1)
+                        selectParsed(scopedSelector, element, elementOptions, 1)
                             .length > 0;
                     results.set(element, isMatch);
                 }
@@ -203,6 +209,29 @@ function filterByPosition(
             return found;
         }
     }
+}
+
+/**
+ * Make a selector in the argument of a `:has()` relative to the element, with an
+ * explicit `:scope`. `css-select` only adds one for elements with a parent
+ * element; other elements could match the start of the argument themselves.
+ * @param selector Selector to make relative.
+ */
+function scopeSelector(selector: Selector[]): Selector[] {
+    if (isTraversal(selector[0])) return [SCOPE_PSEUDO, ...selector];
+
+    /*
+     * Only descendants of the element are searched, so the first part of the
+     * selector has to be scoped only if a traversal follows it.
+     */
+    return isFilter(selector[0]) ||
+        !selector.some(isTraversal) ||
+        selector.some(
+            (token) =>
+                token.type === SelectorType.Pseudo && token.name === "scope",
+        )
+        ? selector
+        : [SCOPE_PSEUDO, DESCENDANT_COMBINATOR, ...selector];
 }
 
 /**
@@ -230,7 +259,7 @@ export function filter(
 function filterParsed(
     selector: Selector[][],
     elements: AnyNode[],
-    options: FilterOptions,
+    options: InternalOptions,
 ): Element[] {
     if (elements.length === 0) return [];
 
@@ -568,10 +597,14 @@ function compile(
 function findElements(
     root: AnyNode | AnyNode[],
     sel: Selector[][],
-    options: Options,
+    options: InternalOptions,
     limit: number,
 ): Element[] {
-    return find(root, compile(sel, options, root), limit);
+    const isMatch = compile(sel, options, root);
+
+    return options.isHasSearch
+        ? findForHas(root, isMatch, limit, options.xmlMode)
+        : find(root, isMatch, limit);
 }
 
 function find(
@@ -587,6 +620,50 @@ function find(
     return DomUtils.find(
         (node: AnyNode) => isTag(node) && isMatch(node),
         elements,
+        true,
+        limit,
+    ) as Element[];
+}
+
+/**
+ * Find elements for a `:has()`, where `css-select` would look for them.
+ * @param root Element of the `:has()`, or the elements matched by a positional in its argument.
+ * @param isMatch Function to test elements with.
+ * @param limit Maximum number of elements to find.
+ * @param isXml Whether to look inside of `<template>` elements.
+ */
+function findForHas(
+    root: AnyNode | AnyNode[],
+    isMatch: CompiledQuery,
+    limit: number,
+    isXml = false,
+): Element[] {
+    let nodes = root;
+    if (Array.isArray(root)) {
+        // `prepareContext` removes nested nodes from the list it is given.
+        nodes = [...root];
+    } else if (isMatch.shouldTestNextSiblings) {
+        // The element itself is not searched, only what is below and after it.
+        nodes = [
+            ...DomUtils.getChildren(root),
+            ...appendNextSiblings(root).slice(1),
+        ];
+    }
+
+    // Templates and the nodes inside of them, whose parents are visited first.
+    const skipped = new Set<AnyNode | null>();
+
+    return DomUtils.find(
+        (node: AnyNode) => {
+            if (skipped.has(node.parent)) {
+                skipped.add(node);
+                return false;
+            }
+            if (!isTag(node)) return false;
+            if (!isXml && node.name === "template") skipped.add(node);
+            return isMatch(node);
+        },
+        prepareContext<AnyNode, Element>(nodes, adapter),
         true,
         limit,
     ) as Element[];

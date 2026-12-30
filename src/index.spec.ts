@@ -149,6 +149,61 @@ describe("index", () => {
         ).toStrictEqual(nested.children);
     });
 
+    it("should not match the element of a :has() with its argument", () => {
+        const top = parseDocument("<div><p></p></div>");
+        const nested = parseDocument("<main><div><p></p></div></main>");
+        const [detached] = parseDocument("<div><p></p></div>")
+            .children as Element[];
+        detached.parent = null;
+        const selector = "div:has(div p:first)";
+
+        for (const element of [
+            top.children[0] as Element,
+            (nested.children[0] as Element).children[0] as Element,
+            detached,
+        ]) {
+            expect(select(selector, [element])).toHaveLength(0);
+            expect(filter(selector, [element])).toHaveLength(0);
+            expect(is(element, selector)).toBe(false);
+            expect(some([element], selector)).toBe(false);
+            // Not in the other parts of the argument, either.
+            expect(is(element, "div:has(div p, b:first)")).toBe(false);
+            expect(is(element, "div:has(div, + b, b:first)")).toBe(false);
+            // These start at the element.
+            expect(is(element, "div:has(> p:first)")).toBe(true);
+            expect(is(element, "div:has(:scope > p:first)")).toBe(true);
+        }
+
+        const inner = parseDocument("<div><div><p></p></div></div>");
+        expect(select(selector, inner)).toStrictEqual(inner.children);
+    });
+
+    it("should not look inside templates in :has(), unless in XML mode", () => {
+        const dom = parseDocument(
+            "<div><template><li><b></b></li></template></div>",
+        );
+        const [div] = dom.children as Element[];
+        const [template] = div.children as Element[];
+
+        for (const argument of [
+            "li:first",
+            "b:first",
+            "template li:first",
+            "template:first li",
+        ]) {
+            const selector = `div:has(${argument})`;
+            expect(select(selector, dom)).toHaveLength(0);
+            expect(select(selector, dom, { xmlMode: true })).toStrictEqual([
+                div,
+            ]);
+        }
+
+        // The contents of the element itself are searched, as in `css-select`.
+        expect(is(template, ":has(li)")).toBe(true);
+        expect(is(template, ":has(li:first)")).toBe(true);
+        expect(is(div, ":has(template:first)")).toBe(true);
+    });
+
     it("should test each element once per nested :has()", () => {
         const count = 12;
         const dom = parseDocument("<div>".repeat(count));
