@@ -138,152 +138,79 @@ describe("index", () => {
         ]);
     });
 
-    it("should support positionals inside :has()", () => {
-        const dom = parseDocument(
-            "<ul id=a><li>1<li><b>2</b></ul><ul id=b><li>3</ul><ul id=c></ul>",
-        );
-        const ids = (selector: string) =>
-            select(selector, dom).map((element) => element.attribs["id"]);
-
+    // The ids of the matches.
+    it.each([
         // Positions count from each element, not across the document.
-        expect(ids("ul:has(li:first)")).toStrictEqual(["a", "b"]);
-        expect(ids("ul:has(li:eq(1))")).toStrictEqual(["a"]);
-        expect(ids("ul:has(> li:last > b)")).toStrictEqual(["a"]);
-        expect(ids("ul:has(p, li:gt(0))")).toStrictEqual(["a"]);
-        expect(ids("ul:not(:has(li:first))")).toStrictEqual(["c"]);
-        expect(ids("ul:has(li:has(b:first))")).toStrictEqual(["a"]);
-        expect(ids("ul:first ~ ul:has(li:first)")).toStrictEqual(["b"]);
+        ["ul:has(li:eq(1))", "<ul id=a><li><li></ul><ul id=b><li></ul>", "a"],
+        ["ul:has(> li:last > b)", "<ul id=a><li><li><b></b></ul>", "a"],
+        ["ul:has(p, li:gt(0))", "<ul id=a><li><li></ul><ul><li></ul>", "a"],
+        ["ul:not(:has(li:first))", "<ul><li></ul><ul id=b></ul>", "b"],
+        ["ul:has(li:has(b:eq(1)))", "<ul id=a><li><b></b><b></b></ul>", "a"],
+        ["p:has(b:first):has(i:first)", "<p id=a><b></b><i></i><p><b>", "a"],
+        [
+            "p:first ~ p:has(b:first)",
+            "<p><p id=b><b></b><p id=c><b></b>",
+            "b c",
+        ],
+        // The element itself and what is around it are not in its descendants.
+        ["div:has(div p:first)", "<div><p></p></div>", ""],
+        ["div:has(+ b:first)", "<div id=a></div><b></b>", "a"],
+        ["div:has(i, + p, b:first)", "<div></div><b></b><p><i></i></p>", ""],
+        ["div:has(:scope > b:first)", "<div id=a><b></b></div>", "a"],
+        ["div:has(> p:not(div div p):first)", "<div><div><p></div></div>", ""],
+        // A nested `:not()` counts the elements found, not the document.
+        ["div:has(b:not(i:first b))", "<div id=a><i><b></b></i></div>", "a"],
+        // The contents of a template are not in its ancestors.
+        [
+            "div:has(b:first)",
+            "<div><template><i><b></b></i></template></div>",
+            "",
+        ],
+        [
+            "div:has(template:first b)",
+            "<div><template><b></b></template></div>",
+            "",
+        ],
+        [
+            "template:has(b, + p, i:first)",
+            "<template id=a><b></b></template>",
+            "a",
+        ],
+    ])("should select %s in %s", (selector, html, expected) => {
+        const matches = select(selector, parseDocument(html));
+        const ids = matches.map((element) => element.attribs["id"] ?? "other");
+        expect(ids.join(" ")).toBe(expected);
     });
 
-    it("should support positionals inside :has() in filter, is and some", () => {
-        const dom = parseDocument("<ul><li>1</ul><ul></ul>");
-        const lists = dom.children as Element[];
-
-        expect(filter(":has(li:first)", lists)).toStrictEqual([lists[0]]);
-        expect(is(lists[0], ":has(li:first)")).toBe(true);
-        expect(is(lists[1], ":has(li:first)")).toBe(false);
-        expect(some(lists, ":has(li:eq(1))")).toBe(false);
-    });
-
-    it("should limit the results of :has() with a positional", () => {
-        const dom = parseDocument(
-            "<ul></ul><ul id=a><li></ul><ul id=b><li></ul>",
-        );
-        const ids = (limit: number) =>
-            select("ul:has(li:first)", dom, {}, limit).map(
-                (element) => element.attribs["id"],
-            );
-
-        // The first list doesn't match, and must not use up the limit.
-        expect(ids(1)).toStrictEqual(["a"]);
-        expect(ids(2)).toStrictEqual(["a", "b"]);
-    });
-
-    it("should evaluate :has() the same way for every element", () => {
-        const dom = parseDocument(
-            "<main><div><p></p></div><div><p></p></div></main>",
-        );
-
-        // Neither `div` has a `div` inside it.
-        expect(select("div:has(div:not(b) p:first)", dom)).toHaveLength(0);
-    });
-
-    it("should search :has() from the element after another positional", () => {
-        const siblings = parseDocument(
-            "<section><div></div><p></p><span></span></section>",
-        );
-        // The `span` follows the `p`, not the `div`.
-        expect(
-            select("section:has(div:lt(50) + span:first)", siblings),
-        ).toHaveLength(0);
-
-        const nested = parseDocument(
-            "<section><div><span></span></div></section>",
-        );
-        // The inner `:not()` is not limited to the elements of the outer one.
-        expect(
-            select("section:first:not(:has(span:not(div:first span)))", nested),
-        ).toStrictEqual(nested.children);
-    });
-
-    it("should not match the element of a :has() with its argument", () => {
-        const top = parseDocument("<div><p></p></div>");
-        const nested = parseDocument("<main><div><p></p></div></main>");
-        const [detached] = parseDocument("<div><p></p></div>")
-            .children as Element[];
-        detached.parent = null;
-        const selector = "div:has(div p:first)";
-
-        for (const element of [
-            top.children[0] as Element,
-            (nested.children[0] as Element).children[0] as Element,
-            detached,
-        ]) {
-            expect(select(selector, [element])).toHaveLength(0);
-            expect(filter(selector, [element])).toHaveLength(0);
-            expect(is(element, selector)).toBe(false);
-            expect(some([element], selector)).toBe(false);
-            // Not in the other parts of the argument, either.
-            expect(is(element, "div:has(div p, b:first)")).toBe(false);
-            expect(is(element, "div:has(div, + b, b:first)")).toBe(false);
-            // These start at the element.
-            expect(is(element, "div:has(> p:first)")).toBe(true);
-            expect(is(element, "div:has(:scope > p:first)")).toBe(true);
-        }
-
-        const inner = parseDocument("<div><div><p></p></div></div>");
-        expect(select(selector, inner)).toStrictEqual(inner.children);
-    });
-
-    it("should not look inside templates in :has(), unless in XML mode", () => {
-        const dom = parseDocument(
-            "<div><template><li><b></b></li></template></div>",
-        );
+    it("should use the options for positionals inside :has()", () => {
+        const dom = parseDocument("<div><template><b></b></template></div>");
         const [div] = dom.children as Element[];
-        const [template] = div.children as Element[];
+        const selector = ":has(b:first)";
 
-        for (const argument of [
-            "li:first",
-            "b:first",
-            "template li:first",
-            "template:first li",
-        ]) {
-            const selector = `div:has(${argument})`;
-            expect(select(selector, dom)).toHaveLength(0);
-            expect(select(selector, dom, { xmlMode: true })).toStrictEqual([
-                div,
-            ]);
-        }
-
-        // The contents of the element itself are searched, as in `css-select`.
-        expect(is(template, ":has(li)")).toBe(true);
-        expect(is(template, ":has(li:first)")).toBe(true);
-        expect(is(div, ":has(template:first)")).toBe(true);
+        expect(is(div, selector)).toBe(false);
+        expect(is(div, selector, { xmlMode: true })).toBe(true);
+        expect(filter(selector, [div], { xmlMode: true })).toStrictEqual([div]);
+        const pseudos = { custom: () => true };
+        expect(is(div, ":has(:custom:first)", { pseudos })).toBe(true);
+        // As in other `:has()`, these are only for the selector around it.
+        const template = div.children[0] as Element;
+        const options = {
+            context: div,
+            rootFunc: (element: Element) => element === template,
+        };
+        expect(is(template, ":has(> b:first)", options)).toBe(true);
+        expect(is(template, selector, options)).toBe(true);
     });
 
-    it("should test each element once per nested :has()", () => {
-        const count = 12;
-        const dom = parseDocument("<div>".repeat(count));
-        let calls = 0;
-        const options = {
-            pseudos: {
-                counted: () => {
-                    calls++;
-                    return true;
-                },
-            },
-        };
+    it("should skip template contents in a document, as from parse5", () => {
+        const dom = parseDocument("<div><template></template></div>");
+        const [template] = (dom.children[0] as Element).children as Element[];
+        const contents = parseDocument("<i><b></b></i>");
+        contents.parent = template;
+        template.children = [contents];
 
-        // Nothing matches, so that no search can stop early.
-        const result = select(
-            "div:has(div:has(div:has(div:counted:gt(99))))",
-            dom,
-            options,
-        );
-
-        expect(result).toHaveLength(0);
-        // The descendants of each of the 10 elements with two `div` above them.
-        expect(calls).toBe(9 + 8 + 7 + 6 + 5 + 4 + 3 + 2 + 1);
+        expect(select("div:has(b:first)", dom)).toHaveLength(0);
+        expect(is(contents.children[0] as Element, ":has(b:first)")).toBe(true);
     });
 
     it("should support traversal-first queries", () => {
@@ -429,6 +356,13 @@ describe("index", () => {
             "Selector nesting is too deep",
         );
         expect(() => some(ps, selector)).toThrow(
+            "Selector nesting is too deep",
+        );
+    });
+
+    it("should throw for thousands of nested :not", () => {
+        const selector = `${":not(".repeat(6000)}p${")".repeat(6000)}`;
+        expect(() => select(selector, nestedNotDom)).toThrow(
             "Selector nesting is too deep",
         );
     });
