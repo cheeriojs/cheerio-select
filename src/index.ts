@@ -266,15 +266,26 @@ function filterBySelector(
     options: FilterOptions,
 ) {
     if (selector.some(isTraversal)) {
-        /*
-         * Run the selector from the root of each tree, such as the contents
-         * of a template, with the scope set to our nodes in that tree. A
-         * selector that starts with a positional, and a positional
-         * `:not()` after another positional, filter the nodes by the part
-         * before that positional instead, in their order.
-         */
-        const isScoped = isFilter(selector[0]) || options.shouldScopeToElements;
         selector = [...selector, SCOPE_PSEUDO];
+        options = { ...options, context: elements, relativeSelector: false };
+        /*
+         * As in jQuery, a selector that starts with a positional, and a
+         * positional `:not()` after another positional, filter the nodes by
+         * the part before that positional, in their order.
+         */
+        if (isFilter(selector[0]) || options.shouldScopeToElements) {
+            return findFilterElements(
+                elements,
+                selector,
+                options,
+                false,
+                elements.length,
+            );
+        }
+        /*
+         * Run other selectors from the root of each tree, such as the contents
+         * of a template, with the scope set to our nodes in that tree.
+         */
         const trees = new Map<AnyNode | AnyNode[], AnyNode[]>();
         const roots =
             elements.length > 1 ? new Map<AnyNode, AnyNode>() : undefined;
@@ -287,9 +298,7 @@ function filterBySelector(
             // Siblings share a tree.
             if (element.parent !== parent || !parent) {
                 ({ parent } = element);
-                const root = isScoped
-                    ? elements
-                    : getDocumentRoot(element, options, roots);
+                const root = getDocumentRoot(element, options, roots);
                 context = trees.get(root) ?? [];
                 trees.set(root, context);
             }
@@ -300,8 +309,8 @@ function filterBySelector(
             const matches = findFilterElements(
                 root,
                 selector,
-                { ...options, context, relativeSelector: false },
-                !isScoped,
+                { ...options, context },
+                true,
                 context.length,
             );
             for (const element of matches) found.push(element);
@@ -418,6 +427,9 @@ function findFilterElements(
         lastTraversalIndex--;
     }
 
+    // What `:scope` matches, unless the caller sets a context.
+    let scope = root;
+
     for (let start = 0; ; ) {
         let filterIndex = start;
         while (
@@ -476,7 +488,7 @@ function findFilterElements(
             }
         } else {
             elements = shouldSearch
-                ? findElements(root, [sub], options, limit)
+                ? findElements(root, [sub], options, limit, scope)
                 : filterElements(root, [sub], options, filter && limit);
         }
 
@@ -498,6 +510,7 @@ function findFilterElements(
 
         start = filterIndex + 1;
         root = result;
+        scope = result;
 
         if (lastTraversalIndex > filterIndex) {
             let next = start;
@@ -511,9 +524,8 @@ function findFilterElements(
                 type === SelectorType.Adjacent
             ) {
                 // If we have a sibling traversal, we need to also look at the siblings.
-                root = DomUtils.removeSubsets(
-                    appendNextSiblings(result),
-                ) as Element[];
+                root = appendNextSiblings(result);
+                scope = DomUtils.removeSubsets([...root]);
             }
 
             const origins = new Set(result);
@@ -540,8 +552,9 @@ function findElements(
     sel: Selector[][],
     options: Options,
     limit: number,
+    scope = root,
 ): Element[] {
-    const isMatch = compileToken<AnyNode, Element>(sel, options, root);
+    const isMatch = compileToken<AnyNode, Element>(sel, options, scope);
 
     return find(root, isMatch, options, limit);
 }
