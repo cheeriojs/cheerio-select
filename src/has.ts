@@ -71,7 +71,11 @@ export function bindHas(
                 tests[Number(index)](element);
             options = {
                 ...options,
-                pseudos: { has: isMatch, ...pseudos, HAS: isMatch },
+                pseudos: {
+                    ...pseudos,
+                    has: pseudos?.["has"] ?? isMatch,
+                    HAS: isMatch,
+                },
             };
         }
         tests.push(createTest(argument, options, hasMatch));
