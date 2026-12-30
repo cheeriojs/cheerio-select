@@ -61,6 +61,11 @@ describe("index", () => {
         expect(select("p:eq(-2.5)", dom)).toHaveLength(0);
     });
 
+    it("should read the integer prefix of a positional index", () => {
+        const dom = parseDocument("<p>First<p>Second");
+        expect(select("p:eq(1.5)", dom)).toStrictEqual([dom.children[1]]);
+    });
+
     it("should select nothing with :gt(-1)", () => {
         const dom = parseDocument("<p>First<p>Second");
         expect(select("p:gt(-1)", dom)).toHaveLength(0);
@@ -203,6 +208,9 @@ describe("index", () => {
         expect(filter("p", ps)).toHaveLength(2);
         expect(filter("div p", ps)).toHaveLength(2);
         expect(filter(":first", ps)).toHaveLength(1);
+        const [text, p] = parseDocument("Text<p>").children;
+        // biome-ignore lint/suspicious/noSparseArray: Test a missing slot.
+        expect(filter(":first", [, text, p])).toStrictEqual([p]);
         expect(filter("p:first", ps)).toHaveLength(1);
         expect(filter("div p:first", ps)).toHaveLength(1);
         expect(filter("div:first p:first", ps)).toHaveLength(1);

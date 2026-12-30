@@ -25,11 +25,12 @@
         "require": "./lib/index.js"
     },
     "files": [
-        "lib/**/*"
+        "lib/**/*",
+        "!**/*.map"
     ],
     "scripts": {
         "build": "npm run build:cjs && npm run build:esm",
-        "build:cjs": "tsc --sourceRoot https://raw.githubusercontent.com/cheeriojs/cheerio-select/$(git rev-parse HEAD)/src/",
+        "build:cjs": "tsc",
         "build:esm": "npm run build:cjs -- --module esnext --target es2019 --outDir lib/esm && echo '{\"type\":\"module\"}' > lib/esm/package.json",
         "format": "npm run format:es && npm run format:biome",
         "format:biome": "biome check --write .",
@@ -49,7 +50,7 @@
         "domutils": "^4.1.2"
     },
     "devDependencies": {
-        "@biomejs/biome": "^2.6.11",
+        "@biomejs/biome": "^2.6.12",
         "@eslint/compat": "^2.1.1",
         "@feedic/eslint-config": "^0.5.0",
         "@types/jest": "^30.0.0",
@@ -58,7 +59,7 @@
         "eslint-config-biome": "^2.6.12",
         "htmlparser2": "^12.0.0",
         "jest": "^30.5.2",
-        "ts-jest": "^29.4.15",
+        "ts-jest": "^29.4.16",
         "typescript": "^6.0.2",
         "typescript-eslint": "^8.77.0"
     },
