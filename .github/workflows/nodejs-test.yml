@@ -34,6 +34,7 @@ jobs:
             matrix:
                 node:
                     - 22
+                    - 24
                     - lts/*
 
         steps:
