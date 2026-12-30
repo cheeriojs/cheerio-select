@@ -8,6 +8,7 @@ import { isTraversal, parse, type Selector, SelectorType } from "css-what";
 import { type AnyNode, type Document, type Element, isTag } from "domhandler";
 import * as DomUtils from "domutils";
 
+import { findAll } from "./find.js";
 import { bindHas } from "./has.js";
 import { getDocumentRoot, groupSelectors } from "./helpers.js";
 import {
@@ -46,12 +47,6 @@ interface FilterOptions extends Options {
      * against the elements being filtered, in their order, as jQuery does.
      */
     shouldScopeToElements?: boolean | undefined;
-
-    /**
-     * Skip the contents of templates in searches, as the `:has()` of css-select
-     * does.
-     */
-    shouldSkipTemplates?: boolean;
 }
 
 /**
@@ -272,30 +267,50 @@ function filterBySelector(
 ) {
     if (selector.some(isTraversal)) {
         /*
-         * Get root node, run selector with the scope set to all of our nodes.
-         * An empty list has no document; searching it runs the selector as
-         * usual. As in jQuery, a selector that starts with a positional, and a
-         * positional `:not()` after another positional, filter the nodes by
-         * the part before that positional instead, in their order.
+         * Run the selector from the root of each tree, such as the contents
+         * of a template, with the scope set to our nodes in that tree. A
+         * selector that starts with a positional, and a positional
+         * `:not()` after another positional, filter the nodes by the part
+         * before that positional instead, in their order.
          */
         const isScoped = isFilter(selector[0]) || options.shouldScopeToElements;
-        const root = isScoped
-            ? elements
-            : (options.root ??
-              (elements.length > 0 ? getDocumentRoot(elements[0]) : elements));
-        const internalOptions = {
-            ...options,
-            context: elements,
-            relativeSelector: false,
-        };
-        return findFilterElements(
-            root,
-            // A copy, as the selector can be used again.
-            [...selector, SCOPE_PSEUDO],
-            internalOptions,
-            !isScoped,
-            elements.length,
-        );
+        selector = [...selector, SCOPE_PSEUDO];
+        const trees = new Map<AnyNode | AnyNode[], AnyNode[]>();
+        const roots =
+            elements.length > 1 ? new Map<AnyNode, AnyNode>() : undefined;
+        // An empty list has no document; searching it runs the selector as usual.
+        if (elements.length === 0)
+            trees.set(options.root ?? elements, elements);
+        let parent: AnyNode | null = null;
+        let context: AnyNode[] = [];
+        for (const element of elements) {
+            // Siblings share a tree.
+            if (element.parent !== parent || !parent) {
+                ({ parent } = element);
+                const root = isScoped
+                    ? elements
+                    : getDocumentRoot(element, options, roots);
+                context = trees.get(root) ?? [];
+                trees.set(root, context);
+            }
+            context.push(element);
+        }
+        const found: Element[] = [];
+        trees.forEach((context, root) => {
+            const matches = findFilterElements(
+                root,
+                selector,
+                { ...options, context, relativeSelector: false },
+                !isScoped,
+                context.length,
+            );
+            for (const element of matches) found.push(element);
+        });
+        if (trees.size < 2) return found;
+        const matches = new Set<AnyNode>(found);
+        return elements.filter((element) =>
+            matches.delete(element),
+        ) as Element[];
     }
     // Performance optimization: If we don't have to traverse, just filter set.
     return findFilterElements(
@@ -321,7 +336,7 @@ export function select(
     limit = Number.POSITIVE_INFINITY,
 ): Element[] {
     if (typeof selector === "function") {
-        return find(root, selector, limit);
+        return find(root, selector, options, limit);
     }
 
     const parsed = parse(selector);
@@ -346,7 +361,6 @@ function hasMatch(
         relativeSelector: false,
         rootFunc: boolbase.trueFunc,
         shouldScopeToElements: true,
-        shouldSkipTemplates: !options.xmlMode,
     };
     return selectParsed(argument, element, hasOptions, 1).length > 0;
 }
@@ -524,67 +538,28 @@ type CompiledQuery = ReturnType<typeof compileToken<AnyNode, Element>>;
 function findElements(
     root: AnyNode | AnyNode[],
     sel: Selector[][],
-    options: FilterOptions,
+    options: Options,
     limit: number,
 ): Element[] {
     const isMatch = compileToken<AnyNode, Element>(sel, options, root);
 
-    return find(
-        root,
-        options.shouldSkipTemplates
-            ? skipTemplates(isMatch, options.context)
-            : isMatch,
-        limit,
-    );
-}
-
-/**
- * Don't match elements inside of templates.
- * @param isMatch Function to test elements with, in document order.
- * @param scope Element of the `:has()`. It can be a template itself.
- */
-function skipTemplates(
-    isMatch: CompiledQuery,
-    scope: Options["context"],
-): CompiledQuery {
-    // Templates and the elements in them.
-    const skipped = new Set<AnyNode | null>();
-    const query: CompiledQuery = (element) => {
-        const { parent } = element;
-        // With parse5, a document lies between a template and its contents.
-        const isInTemplate =
-            skipped.has(parent) || skipped.has(parent?.parent ?? null);
-        if (
-            isInTemplate ||
-            (element.name === "template" && element !== scope)
-        ) {
-            skipped.add(element);
-        }
-        return !isInTemplate && isMatch(element);
-    };
-    if (isMatch.shouldTestNextSiblings) query.shouldTestNextSiblings = true;
-    return query;
+    return find(root, isMatch, options, limit);
 }
 
 function find(
     root: AnyNode | AnyNode[],
     isMatch: CompiledQuery,
+    options: Options,
     limit = Number.POSITIVE_INFINITY,
 ): Element[] {
-    // `prepareContext` removes nested roots from a list in place, so pass a copy.
-    const nodes = isMatch.shouldTestNextSiblings
-        ? appendNextSiblings(root)
-        : Array.isArray(root)
-          ? [...root]
-          : root;
-    const elements = prepareContext<AnyNode, Element>(nodes, adapter);
-
-    return DomUtils.find(
-        (node: AnyNode) => isTag(node) && isMatch(node),
-        elements,
-        true,
-        limit,
-    ) as Element[];
+    if (isMatch.shouldTestNextSiblings) root = appendNextSiblings(root);
+    // `prepareContext` drops roots inside other roots, which may be in a template.
+    const given = Array.isArray(root) ? root : [];
+    const roots = prepareContext<AnyNode, Element>(
+        Array.isArray(root) ? [...root] : root,
+        adapter,
+    );
+    return findAll(roots, given, isMatch, options.xmlMode, limit);
 }
 
 /**
