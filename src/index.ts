@@ -223,11 +223,20 @@ function filterParsed(
                     found.add(element);
                 }
             } else {
-                /*
-                 * If we haven't found anything before the last selector,
-                 * just return what we found now.
-                 */
+                // Without matches before the last selector, return what it found.
                 if (index === filteredSelectors.length - 1) {
+                    if (
+                        filtered.length > 1 &&
+                        isFilter(filteredSelector[0]) &&
+                        filteredSelector.some(isTraversal)
+                    ) {
+                        // Restore the order of the list, with each match once.
+                        const matches = new Set<AnyNode>(filtered);
+                        return elements.filter((element): element is Element =>
+                            matches.delete(element),
+                        );
+                    }
+
                     return filtered;
                 }
 
@@ -255,9 +264,11 @@ function filterBySelector(
         /*
          * Run the selector from the root of each tree, such as the contents
          * of a template, with the scope set to our nodes in that tree. A
-         * positional `:not()` after another positional filters the nodes by
-         * the part before its own positional instead, in their order.
+         * selector that starts with a positional, and a positional
+         * `:not()` after another positional, filter the nodes by the part
+         * before that positional instead, in their order.
          */
+        const isScoped = isFilter(selector[0]) || options.shouldScopeToElements;
         selector = [...selector, SCOPE_PSEUDO];
         const trees = new Map<AnyNode | AnyNode[], AnyNode[]>();
         const roots =
@@ -271,7 +282,7 @@ function filterBySelector(
             // Siblings share a tree.
             if (element.parent !== parent || !parent) {
                 ({ parent } = element);
-                const root = options.shouldScopeToElements
+                const root = isScoped
                     ? elements
                     : getDocumentRoot(element, options, roots);
                 context = trees.get(root) ?? [];
@@ -285,7 +296,7 @@ function filterBySelector(
                 root,
                 selector,
                 { ...options, context, relativeSelector: false },
-                !options.shouldScopeToElements,
+                !isScoped,
                 context.length,
             );
             for (const element of matches) found.push(element);
@@ -410,16 +421,12 @@ function findFilterElements(
         // Parts after a positional are searched for when they have a traversal.
         const shouldSearch =
             start > 0 ? sub.some(isTraversal) : shouldQueryForSelector;
-        /*
-         * Skip `findElements` call if our selector starts with a positional
-         * pseudo. Filtering stops at the limit of a positional; the part after
-         * the last positional is filtered in full.
-         */
+        // As in jQuery, a search that starts with a positional looks at all elements: `:last` is `*:last`.
+        if (shouldSearch && sub.length === 0) sub.push(UNIVERSAL_SELECTOR);
+        // Without a search, `root` is a list. Filtering stops at the limit of a positional; the part after the last positional is filtered in full.
         let elements: Element[];
         if (sub.length === 0) {
-            const nodes = Array.isArray(root)
-                ? root
-                : DomUtils.getChildren(root);
+            const nodes = root as AnyNode[];
             if (filter?.name === "first") {
                 const first = nodes.find(
                     (node, index): node is Element =>
@@ -472,6 +479,7 @@ function findFilterElements(
                 ) as Element[];
             }
 
+            const origins = new Set(result);
             options = {
                 ...options,
                 // Avoid absolutizing the selector
@@ -480,7 +488,7 @@ function findFilterElements(
                  * Add a custom root func, so traversals start from the filtered
                  * elements only, not from siblings added to the context.
                  */
-                rootFunc: (element: Element) => result.includes(element),
+                rootFunc: (element: Element) => origins.has(element),
             };
         } else if (options.rootFunc && options.rootFunc !== boolbase.trueFunc) {
             options = { ...options, rootFunc: boolbase.trueFunc };

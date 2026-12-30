@@ -5,8 +5,6 @@
         "module": "commonjs",
         "lib": ["ES2015.Core"],
         "declaration": true,
-        "declarationMap": true,
-        "sourceMap": true,
         "outDir": "lib",
         "rootDir": "src",
         "ignoreDeprecations": "6.0",
