@@ -13,9 +13,9 @@ adds support for all of the jQuery positional pseudo-selectors:
 - `:gt(index)`: Selects elements with a higher index than the specified value.
 - `:lt(index)`: Selects elements with a lower index than the specified value.
 - `:even`: Selects even elements, zero-indexed. For example, :even will select
-  the second, fourth, and sixth elements.
+  the first, third, and fifth elements.
 - `:odd`: Selects odd elements, zero-indexed. For example, :odd will select the
-  first, third, and fifth elements.
+  second, fourth, and sixth elements.
 - `:not(:positional)`, where `:positional` is any of the above: Excludes
   elements that match the specified selector.
 
@@ -29,7 +29,11 @@ npm install cheerio-select
 
 ## Usage
 
+This example also needs htmlparser2: `npm install htmlparser2`.
+
 ```js
+import assert from "node:assert/strict";
+
 import { select, filter, is, some } from "cheerio-select";
 import { parseDocument } from "htmlparser2";
 
@@ -38,22 +42,23 @@ const document = parseDocument("<html><body><div></div></body></html>");
 const dom = parseDocument("<div><p>First<p>Second");
 
 // Select all divs
-expect(select("div", dom)).toHaveLength(1);
+assert.equal(select("div", dom).length, 1);
 
 // Accepts a function as a selector
-expect(select((elem) => elem.name === "p", dom)).toHaveLength(2);
+assert.equal(select((elem) => elem.name === "p", dom).length, 2);
 
 // Supports positionals
-expect(select("p:first", dom)).toHaveLength(1);
+assert.equal(select("p:first", dom).length, 1);
 
 // Supports filtering
-expect(filter("p:contains(First)", dom.children)).toHaveLength(1);
+const paragraphs = select("p", dom);
+assert.equal(filter("p:contains(First)", paragraphs).length, 1);
 
 // Supports checking whether an element matches a selector
-expect(is("p", dom.children[0])).toBe(true);
+assert.equal(is(paragraphs[0], "p"), true);
 
 // Supports checking whether any element in a list matches a selector
-expect(some("p", dom.children)).toBe(true);
+assert.equal(some(paragraphs, "p"), true);
 ```
 
 ## Note
