@@ -33,8 +33,9 @@ This example also needs htmlparser2: `npm install htmlparser2`.
 
 ```js
 import assert from "node:assert/strict";
-import { parseDocument } from "htmlparser2";
+
 import { select, filter, is, some } from "cheerio-select";
+import { parseDocument } from "htmlparser2";
 
 const document = parseDocument("<html><body><div></div></body></html>");
 

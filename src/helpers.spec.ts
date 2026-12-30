@@ -1,6 +1,29 @@
-import { parse } from "css-what";
+import { parse, type Selector, SelectorType } from "css-what";
 import { describe, expect, it } from "vitest";
+
 import { groupSelectors } from "./helpers.js";
+
+/**
+ * Count reads of the first selector in the argument of every nested `:not`.
+ * @param selectors - Selectors starting with nested `:not`s.
+ * @param counter - Counts the reads.
+ */
+function countArgumentReads(
+    selectors: Selector[][],
+    counter: { reads: number },
+): void {
+    let [token] = selectors[0];
+    while (token.type === SelectorType.Pseudo && Array.isArray(token.data)) {
+        const [argument] = token.data;
+        token.data[0] = new Proxy(argument, {
+            get(target, key): unknown {
+                if (key === "0") counter.reads++;
+                return Reflect.get(target, key) as unknown;
+            },
+        });
+        [token] = argument;
+    }
+}
 
 describe("helpers", () => {
     describe("groupSelectors", () => {
@@ -28,21 +51,13 @@ describe("helpers", () => {
             const selectors = parse(
                 `${":not(".repeat(2000)}:first${")".repeat(2000)}`,
             );
-            let reads = 0;
-            let [token] = selectors[0];
-            while (token.type === "pseudo" && Array.isArray(token.data)) {
-                const [argument] = token.data;
-                token.data[0] = new Proxy(argument, {
-                    get(target, key) {
-                        if (key === "0") reads++;
-                        return Reflect.get(target, key);
-                    },
-                });
-                [token] = argument;
-            }
+            const counter = { reads: 0 };
+            countArgumentReads(selectors, counter);
 
-            expect(() => groupSelectors(selectors)).toThrow();
-            expect(reads).toBe(128);
+            expect(() => groupSelectors(selectors)).toThrow(
+                "Selector nesting is too deep",
+            );
+            expect(counter.reads).toBe(128);
         });
     });
 });

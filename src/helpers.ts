@@ -1,10 +1,12 @@
 import type { Selector } from "css-what";
 import type { AnyNode } from "domhandler";
+
 import { isFilter } from "./positionals.js";
 
 /**
  * Get the document root node for a given node.
- * @param node Node to inspect.
+ * @param node - Node to inspect.
+ * @returns The topmost ancestor of `node`, or `node` itself.
  */
 export function getDocumentRoot(node: AnyNode): AnyNode {
     while (node.parent) node = node.parent;
@@ -13,7 +15,8 @@ export function getDocumentRoot(node: AnyNode): AnyNode {
 
 /**
  * Split selectors into plain selectors and selectors using positional filters.
- * @param selectors Selector groups to split into plain and positional selectors.
+ * @param selectors - Selector groups to split into plain and positional selectors.
+ * @returns The plain selectors and the selectors with positional filters.
  */
 export function groupSelectors(
     selectors: Selector[][],
