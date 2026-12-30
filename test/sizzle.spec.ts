@@ -1668,7 +1668,6 @@ describe("sizzle", () => {
         );
     });
 
-    // oxlint-disable-next-line vitest/expect-expect -- `t` has the assertions.
     it(":not - position", () => {
         // Positional :not()
         t("#foo p:not(:last)", ["sndp", "en"]);

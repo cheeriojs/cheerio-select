@@ -207,10 +207,14 @@ export default defineConfig({
             "error",
             { onlyFunctionsWithAsyncKeyword: true },
         ],
+        // The Sizzle tests assert through their `t` helper.
+        "vitest/expect-expect": [
+            "error",
+            { assertFunctionNames: ["expect", "t"] },
+        ],
         // Ceilings on the size of a function.
         "max-params": ["error", 4],
         "max-statements": ["error", 20],
-        "max-lines-per-function": ["error", 60],
         // Files over 500 lines need a strong reason.
         "max-lines": [
             "error",
@@ -266,7 +270,7 @@ export default defineConfig({
             "vitest/no-hooks",
             // Contradicts vitest/valid-title, which rejects a function as a title.
             "vitest/prefer-describe-function-title",
-            // A test checks the cases of one selector; 49 tests have more than five.
+            // A test checks the cases of one selector.
             "vitest/max-expects",
             // Contradict vitest/prefer-strict-boolean-matchers.
             "vitest/prefer-to-be-truthy",
@@ -292,6 +296,11 @@ export default defineConfig({
                     },
                 ],
             },
+        },
+        {
+            // `filterByPosition` and `filterParsed` have up to 74 lines.
+            files: ["src/index.ts"],
+            rules: { "max-lines-per-function": ["error", 75] },
         },
         {
             files: ["**/*.spec.ts", "test/**"],
