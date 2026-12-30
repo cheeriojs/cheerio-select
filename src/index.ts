@@ -181,7 +181,7 @@ export function filter(
  * @param options - Options for selector.
  * @returns The matching elements, in their original order.
  */
-// oxlint-disable-next-line max-lines-per-function, max-statements -- Each step narrows `found`.
+// oxlint-disable-next-line max-lines-per-function, max-statements -- Each selector adds its matches to `found`.
 function filterParsed(
     selector: Selector[][],
     elements: AnyNode[],
