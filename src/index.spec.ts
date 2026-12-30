@@ -1,6 +1,7 @@
 import type { AnyNode, Element } from "domhandler";
 import { parseDocument } from "htmlparser2";
-import { filter, is, select, some } from "./";
+import { describe, expect, it } from "vitest";
+import { filter, is, select, some } from "./index.js";
 
 function ids(elements: Element[]) {
     return elements.map((element) => element.attribs["id"]);
@@ -174,7 +175,7 @@ describe("index", () => {
         expect(filter(":first", ps)).toHaveLength(1);
         const [text, p] = parseDocument("Text<p>").children;
         // biome-ignore lint/suspicious/noSparseArray: Test a missing slot.
-        expect(filter(":first", [, text, p])).toStrictEqual([p]);
+        expect(filter(":first", [, text, p] as AnyNode[])).toStrictEqual([p]);
         expect(filter("p:first", ps)).toHaveLength(1);
         expect(filter("div p:first", ps)).toHaveLength(1);
         expect(filter("div:first p:first", ps)).toHaveLength(1);

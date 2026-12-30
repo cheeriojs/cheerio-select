@@ -79,7 +79,6 @@
             "includes": ["**/*.{test,spec}.ts", "test/**/*.ts"],
             "javascript": {
                 "globals": [
-                    "jest",
                     "describe",
                     "it",
                     "beforeEach",
