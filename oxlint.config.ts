@@ -298,11 +298,6 @@ export default defineConfig({
             },
         },
         {
-            // `filterByPosition` and `filterParsed` have up to 74 lines.
-            files: ["src/index.ts"],
-            rules: { "max-lines-per-function": ["error", 75] },
-        },
-        {
             files: ["**/*.spec.ts", "test/**"],
             rules: off(
                 // The Sizzle tests' document is a list of parser nodes with a `getElementById` helper.

@@ -88,7 +88,7 @@ export function some(
     );
 }
 
-// oxlint-disable-next-line max-params -- One case per positional pseudo-class.
+// oxlint-disable-next-line max-lines-per-function, max-params -- One case per positional pseudo-class.
 function filterByPosition(
     positional: Filter,
     elements: Element[],
@@ -181,7 +181,7 @@ export function filter(
  * @param options - Options for selector.
  * @returns The matching elements, in their original order.
  */
-// oxlint-disable-next-line max-statements -- Each step narrows `found`.
+// oxlint-disable-next-line max-lines-per-function, max-statements -- Each step narrows `found`.
 function filterParsed(
     selector: Selector[][],
     elements: AnyNode[],
