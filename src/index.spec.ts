@@ -192,8 +192,9 @@ describe("index", () => {
         expect(is(div, selector)).toBe(false);
         expect(is(div, selector, { xmlMode: true })).toBe(true);
         expect(filter(selector, [div], { xmlMode: true })).toStrictEqual([div]);
-        const pseudos = { custom: () => true };
+        const pseudos = { custom: () => true, has: "div" };
         expect(is(div, ":has(:custom:first)", { pseudos })).toBe(true);
+        expect(is(div, ":has:has(:custom:first)", { pseudos })).toBe(true);
         // As in other `:has()`, these are only for the selector around it.
         const template = div.children[0] as Element;
         const options = {

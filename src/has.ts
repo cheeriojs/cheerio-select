@@ -50,6 +50,9 @@ export function bindHas(
         list = nested[index]?.data as Selector[][] | undefined;
     }
 
+    // The caller can have a bare `:has`. No parsed name is in upper case.
+    const { pseudos } = options;
+    const name = pseudos && "has" in pseudos ? "HAS" : "has";
     const tests: ((element: Element) => boolean)[] = [];
     for (const token of nested) {
         const argument = token.data as Selector[][];
@@ -60,15 +63,15 @@ export function bindHas(
             continue;
         }
 
+        token.name = name;
         // `css-select` passes a string on to a custom pseudo.
         token.data = String(tests.length);
         if (tests.length === 0) {
+            const isMatch = (element: Element, index?: string | null) =>
+                tests[Number(index)](element);
             options = {
                 ...options,
-                pseudos: {
-                    ...options.pseudos,
-                    has: (element, index) => tests[Number(index)](element),
-                },
+                pseudos: { has: isMatch, ...pseudos, HAS: isMatch },
             };
         }
         tests.push(createTest(argument, options, hasMatch));
