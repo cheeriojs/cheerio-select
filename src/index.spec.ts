@@ -51,6 +51,63 @@ describe("index", () => {
         `);
     });
 
+    it("should apply leading positionals to all descendants", () => {
+        const dom = parseDocument(
+            "<ul id=a><li id=b><i id=c></i></li><li id=d></li></ul><p id=e></p>",
+        );
+        const ids = (selector: string, root: AnyNode | AnyNode[] = dom) =>
+            select(selector, root).map((element) => element.attribs["id"]);
+
+        expect(ids(":eq(2)")).toStrictEqual(["c"]);
+        expect(ids(":gt(2)")).toStrictEqual(["d", "e"]);
+        expect(ids(":even")).toStrictEqual(["a", "c", "e"]);
+        expect(ids(":not(:first)")).toStrictEqual(["b", "c", "d", "e"]);
+        expect(ids(":eq(1) > i")).toStrictEqual(["c"]);
+        expect(ids(":last", dom.children[0])).toStrictEqual(["d"]);
+        expect(ids(":eq(1)", dom.children)).toStrictEqual(["b"]);
+    });
+
+    it("should keep the given list and filter it directly", () => {
+        const dom = parseDocument("<main><div><p></p></div></main>");
+        const [div] = (dom.children[0] as Element).children as Element[];
+        const [p] = div.children as Element[];
+        const roots = [div, p];
+
+        expect(select(":eq(1)", roots)).toStrictEqual([p]);
+        expect(select("p", roots)).toStrictEqual([p]);
+        expect(roots).toStrictEqual([div, p]);
+        Object.freeze(roots);
+        expect(select(":eq(1)", roots)).toStrictEqual([p]);
+        // Both `<main>` and the `<div>` inside it count.
+        expect(select(":lt(2) > p", dom)).toStrictEqual([p]);
+        expect(filter(":first", roots, { context: div })).toStrictEqual([div]);
+        expect(
+            filter(":first", roots, { rootFunc: (element) => element !== div }),
+        ).toStrictEqual([div]);
+    });
+
+    it("should count a leading positional in the given list before a combinator", () => {
+        const dom = parseDocument("<p></p><p></p><p></p>");
+        const [, second, third] = dom.children as Element[];
+
+        expect(filter(":first + p", [second, third])).toStrictEqual([third]);
+        expect(some([second, third], ":eq(1) ~ p")).toBe(false);
+    });
+
+    it("should return a filter's matches once, in the given order", () => {
+        const { children } = parseDocument(
+            "<div><p>a</p></div><div><p>b</p></div>",
+        );
+        const [left, right] = children as Element[];
+        const [a] = left.children as Element[];
+        const [b] = right.children as Element[];
+
+        const matches = filter(":lt(2) > p", [right, left, a, b, b]);
+        expect(matches).toHaveLength(2);
+        expect(matches[0]).toBe(a);
+        expect(matches[1]).toBe(b);
+    });
+
     it("should select the first element with :eq(-length)", () => {
         const dom = parseDocument("<p>First<p>Second");
         expect(select("p:eq(-2)", dom)).toStrictEqual([dom.children[0]]);
