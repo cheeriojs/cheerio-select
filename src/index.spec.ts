@@ -219,6 +219,7 @@ describe("index", () => {
         expect(some(ps, "div p:eq(3), p:gt(2)")).toBe(false);
         expect(some(ps, "div p:gt(foo)")).toBe(false);
         expect(some([], "div p:first")).toBe(false);
+        expect(some([], ":first + p", { root: dom })).toBe(false);
         expect(() => some([], "div p:foo:first")).toThrow(
             "Unknown pseudo-class :foo",
         );
@@ -470,6 +471,7 @@ describe("index", () => {
             expect(select("+ i", [div, inner])).toHaveLength(1);
             expect(ids(select("> b", [div, inner]))).toStrictEqual(["deep"]);
             expect(select("p:first, + i", [div, inner])).toHaveLength(2);
+            expect(select(":lt(3) + i", [div, inner])).toHaveLength(1);
             // A part after a positional searches below its results only.
             expect(select("div:first b", [div, deep])).toStrictEqual([]);
             // An earlier positional group must not drop roots for later ones.
