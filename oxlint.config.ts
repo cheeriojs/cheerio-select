@@ -1,3 +1,4 @@
+// oxlint-disable-next-line import/no-nodejs-modules -- The configuration runs in Node.js.
 import { builtinModules } from "node:module";
 
 import { defineConfig } from "oxlint";
@@ -206,16 +207,11 @@ export default defineConfig({
             "error",
             { onlyFunctionsWithAsyncKeyword: true },
         ],
-        // The Sizzle tests assert through their `t` helper.
-        "vitest/expect-expect": [
-            "error",
-            { assertFunctionNames: ["expect", "t"] },
-        ],
-        // Ceilings at the largest function today; lower them as functions are split.
-        "max-params": ["error", 7],
-        "max-statements": ["error", 41],
-        "max-lines-per-function": ["error", 130],
-        // Files over 500 lines need a strong reason, so the larger files are listed below.
+        // Ceilings on the size of a function.
+        "max-params": ["error", 4],
+        "max-statements": ["error", 20],
+        "max-lines-per-function": ["error", 60],
+        // Files over 500 lines need a strong reason.
         "max-lines": [
             "error",
             { max: 500, skipBlankLines: true, skipComments: true },
@@ -226,25 +222,21 @@ export default defineConfig({
             // Tests name elements `a`, `b` and `e`; the Sizzle helpers are `q` and `t`.
             "id-length",
         ),
-        // `null` marks absent names, data and parents in css-what and domhandler.
-        ...off("unicorn/no-null"),
         ...off(
             // Contradicts unicorn/prefer-ternary.
             "no-ternary",
             // The positional limits and the search-or-filter choice read as tables of cases.
             "no-nested-ternary",
-            // Oxfmt removes the parentheses this rule asks for.
+            // Contradicts oxfmt, which removes the parentheses this rule asks for.
             "unicorn/no-nested-ternary",
         ),
-        // On for published files below. Tests and configuration run in Node.
-        ...off("import/no-nodejs-modules"),
-        // Use the type-aware rule so returning an existing promise also counts.
+        // The type-aware rule below also accepts functions that return a promise.
         "require-await": "off",
         "typescript/require-await": "error",
         ...off(
             // `let x = undefined` would contradict unicorn/no-useless-undefined.
             "init-declarations",
-            // Oxfmt sorts imports.
+            // Contradicts oxfmt, which sorts the imports.
             "sort-imports",
             // The public API is named exports, declared where they are defined.
             "import/no-named-export",
@@ -287,7 +279,6 @@ export default defineConfig({
             files: ["src/**/*.ts"],
             excludeFiles: ["**/*.spec.ts"],
             rules: {
-                "import/no-nodejs-modules": "error",
                 "no-restricted-imports": [
                     "error",
                     {
@@ -316,11 +307,6 @@ export default defineConfig({
             files: ["*.config.ts"],
             // Rules and options are grouped by topic, not sorted.
             rules: off("sort-keys"),
-        },
-        {
-            files: ["test/sizzle.spec.ts"],
-            // Sizzle's test suite, kept in one file as it was ported.
-            rules: off("max-lines"),
         },
     ],
 });

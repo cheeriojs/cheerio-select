@@ -1,3 +1,4 @@
+// oxlint-disable-next-line import/no-nodejs-modules -- The tests run in Node.js.
 import fs from "node:fs";
 
 import { type AnyNode, Element, isTag, Text } from "domhandler";
