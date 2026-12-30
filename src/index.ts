@@ -301,11 +301,20 @@ function filterParsed(
                     found.add(element);
                 }
             } else {
-                /*
-                 * If we haven't found anything before the last selector,
-                 * just return what we found now.
-                 */
+                // Without matches before the last selector, return what it found.
                 if (index === filteredSelectors.length - 1) {
+                    if (
+                        filtered.length > 1 &&
+                        isFilter(filteredSelector[0]) &&
+                        filteredSelector.some(isTraversal)
+                    ) {
+                        // Restore the order of the list, with each match once.
+                        const matches = new Set<AnyNode>(filtered);
+                        return elements.filter((element): element is Element =>
+                            matches.delete(element),
+                        );
+                    }
+
                     return filtered;
                 }
 
@@ -331,13 +340,14 @@ function filterBySelector(
 ) {
     if (selector.some(isTraversal)) {
         /*
-         * Get root node, run selector with the scope
-         * set to all of our nodes. An empty list has no document; searching
-         * it runs the selector as usual. A positional `:not()` after another
-         * positional filters the nodes by the part before its own positional
-         * instead, in their order.
+         * Get root node, run selector with the scope set to all of our nodes.
+         * An empty list has no document; searching it runs the selector as
+         * usual. As in jQuery, a selector that starts with a positional, and a
+         * positional `:not()` after another positional, filter the nodes by
+         * the part before that positional instead, in their order.
          */
-        const root = options.shouldScopeToElements
+        const isScoped = isFilter(selector[0]) || options.shouldScopeToElements;
+        const root = isScoped
             ? elements
             : (options.root ??
               (elements.length > 0 ? getDocumentRoot(elements[0]) : elements));
@@ -351,7 +361,7 @@ function filterBySelector(
             // Copied, as an enclosing `:has` uses the selector once per element.
             [...selector, SCOPE_PSEUDO],
             internalOptions,
-            !options.shouldScopeToElements,
+            !isScoped,
             elements.length,
         );
     }
@@ -478,16 +488,12 @@ function findFilterElements(
         // Parts after a positional are searched for when they have a traversal.
         const shouldSearch =
             start > 0 ? sub.some(isTraversal) : shouldQueryForSelector;
-        /*
-         * Skip `findElements` call if our selector starts with a positional
-         * pseudo. Filtering stops at the limit of a positional; the part after
-         * the last positional is filtered in full.
-         */
+        // As in jQuery, a search that starts with a positional looks at all elements: `:last` is `*:last`.
+        if (shouldSearch && sub.length === 0) sub.push(UNIVERSAL_SELECTOR);
+        // Without a search, `root` is a list. Filtering stops at the limit of a positional; the part after the last positional is filtered in full.
         let elements: Element[];
         if (sub.length === 0) {
-            const nodes = Array.isArray(root)
-                ? root
-                : DomUtils.getChildren(root);
+            const nodes = root as AnyNode[];
             if (filter?.name === "first") {
                 const first = nodes.find(
                     (node, index): node is Element =>
@@ -540,6 +546,7 @@ function findFilterElements(
                 ) as Element[];
             }
 
+            const origins = new Set(result);
             options = {
                 ...options,
                 // Avoid absolutizing the selector
@@ -548,7 +555,7 @@ function findFilterElements(
                  * Add a custom root func, so traversals start from the filtered
                  * elements only, not from siblings added to the context.
                  */
-                rootFunc: (element: Element) => result.includes(element),
+                rootFunc: (element: Element) => origins.has(element),
             };
         } else if (options.rootFunc && options.rootFunc !== boolbase.trueFunc) {
             options = { ...options, rootFunc: boolbase.trueFunc };
@@ -612,10 +619,13 @@ function find(
     isMatch: CompiledQuery,
     limit = Number.POSITIVE_INFINITY,
 ): Element[] {
-    const elements = prepareContext<AnyNode, Element>(
-        isMatch.shouldTestNextSiblings ? appendNextSiblings(root) : root,
-        adapter,
-    );
+    // `prepareContext` removes nested roots from a list in place, so pass a copy.
+    const nodes = isMatch.shouldTestNextSiblings
+        ? appendNextSiblings(root)
+        : Array.isArray(root)
+          ? [...root]
+          : root;
+    const elements = prepareContext<AnyNode, Element>(nodes, adapter);
 
     return DomUtils.find(
         (node: AnyNode) => isTag(node) && isMatch(node),
