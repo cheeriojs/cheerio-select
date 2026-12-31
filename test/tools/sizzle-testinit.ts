@@ -1,22 +1,26 @@
 import fs from "node:fs";
+
 import { type AnyNode, Element, isTag, Text } from "domhandler";
 import * as DomUtils from "domutils";
 import * as htmlparser2 from "htmlparser2";
-import { select } from "../../src";
+import { expect } from "vitest";
+
+import { select } from "../../src/index.js";
 
 function getDOMFromPath(
     file: string,
     options?: htmlparser2.ParserOptions,
 ): AnyNode[] {
     const filePath = new URL(`../fixtures/${file}`, import.meta.url);
+    // oxlint-disable-next-line node/no-sync -- Sizzle rebuilds its document synchronously from this fixture.
     return htmlparser2.parseDocument(fs.readFileSync(filePath, "utf8"), options)
         .children;
 }
 
 export interface SimpleDocument extends Array<Element> {
-    getElementById(id: string): Element;
-    createTextNode(content: string): Text;
-    createElement(name: string): Element;
+    getElementById: (id: string) => Element;
+    createTextNode: (content: string) => Text;
+    createElement: (name: string) => Element;
     body: Element;
     documentElement: Element;
 }
@@ -35,17 +39,16 @@ function getDocument(file: string): SimpleDocument {
     return document;
 }
 
-let document = getDocument("sizzle.html");
+let document: SimpleDocument;
 
 export function loadDocument(): SimpleDocument {
-    // eslint-disable-next-line unicorn/no-top-level-assignment-in-function -- Reset the shared fixture before each test.
     document = getDocument("sizzle.html");
     return document;
 }
 
 /**
  * Returns an array of elements with the given IDs
- * @param ids Array of IDs to query for
+ * @param ids - Array of IDs to query for
  * @example q("main", "foo", "bar")
  * @returns [<div id="main">, <span id="foo">, <input id="bar">]
  */
@@ -66,10 +69,7 @@ export function t(
     expectedIds: string[],
     context: AnyNode[] | AnyNode = document,
 ): void {
-    const actual = select(
-        selector,
-        context as Element | Element[],
-    ) as Element[];
+    const actual = select(selector, context);
     const actualIds = actual.map((element) => element.attribs["id"]);
 
     // Should not contain falsy values

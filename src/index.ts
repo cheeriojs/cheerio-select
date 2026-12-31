@@ -29,9 +29,9 @@ import {
 const adapter = { ...DomUtils, isTag };
 
 const SCOPE_PSEUDO: Selector = {
-    type: SelectorType.Pseudo,
-    name: "scope",
     data: null,
+    name: "scope",
+    type: SelectorType.Pseudo,
 };
 
 /**
@@ -55,11 +55,11 @@ interface FilterOptions extends Options {
 
 /**
  * Check whether an element matches a selector.
- * @param element Element to evaluate.
- * @param selector Selector used to match elements.
- * @param options Options that control this operation.
+ * @param element - Element to evaluate.
+ * @param selector - Selector used to match elements.
+ * @param options - Options that control this operation.
+ * @returns Whether the element matches.
  */
-// eslint-disable-next-line unicorn/consistent-boolean-name -- Preserve the existing exported function name.
 export function is(
     element: Element,
     selector: string | ((element: Element) => boolean),
@@ -70,11 +70,11 @@ export function is(
 
 /**
  * Check whether at least one element in a list matches a selector.
- * @param elements Elements to evaluate.
- * @param selector Selector used to match elements.
- * @param options Options that control this operation.
+ * @param elements - Elements to evaluate.
+ * @param selector - Selector used to match elements.
+ * @param options - Options that control this operation.
+ * @returns Whether at least one of the elements matches.
  */
-// eslint-disable-next-line unicorn/consistent-boolean-name -- Preserve the existing exported function name.
 export function some(
     elements: Element[],
     selector: string | ((element: Element) => boolean),
@@ -93,7 +93,7 @@ export function some(
 }
 
 function filterByPosition(
-    filter: Filter,
+    positional: Filter,
     elements: Element[],
     data: Selector[][] | string | null,
     position: number,
@@ -101,7 +101,7 @@ function filterByPosition(
     partLimit: number,
     shouldScopeToElements: boolean,
 ): Element[] {
-    switch (filter) {
+    switch (positional) {
         case "first": {
             // Already done in `getLimit`
             return elements;
@@ -115,9 +115,8 @@ function filterByPosition(
             return elements;
         }
         case "last": {
-            return elements.length > 0
-                ? [elements[elements.length - 1]]
-                : elements;
+            const last = elements.at(-1);
+            return last === undefined ? elements : [last];
         }
         case "nth":
         case "eq": {
@@ -163,9 +162,10 @@ function filterByPosition(
 
 /**
  * Filter a list of nodes by selector.
- * @param selector Selector used to match elements.
- * @param elements Elements to evaluate.
- * @param options Options that control this operation.
+ * @param selector - Selector used to match elements.
+ * @param elements - Elements to evaluate.
+ * @param options - Options that control this operation.
+ * @returns The matching elements, in their original order.
  */
 export function filter(
     selector: string,
@@ -179,9 +179,10 @@ export function filter(
  * Filter a set of elements by a selector.
  *
  * Will return elements in the original order.
- * @param selector Selector to filter by.
- * @param elements Elements to filter.
- * @param options Options for selector.
+ * @param selector - Selector to filter by.
+ * @param elements - Elements to filter.
+ * @param options - Options for selector.
+ * @returns The matching elements, in their original order.
  */
 function filterParsed(
     selector: Selector[][],
@@ -227,35 +228,33 @@ function filterParsed(
                 for (const element of filtered) {
                     found.add(element);
                 }
-            } else {
+            } else if (index === filteredSelectors.length - 1) {
                 // Without matches before the last selector, return what it found.
-                if (index === filteredSelectors.length - 1) {
-                    if (
-                        filtered.length > 1 &&
-                        isFilter(filteredSelector[0]) &&
-                        filteredSelector.some(isTraversal)
-                    ) {
-                        // Restore the order of the list, with each match once.
-                        const matches = new Set<AnyNode>(filtered);
-                        return elements.filter((element): element is Element =>
-                            matches.delete(element),
-                        );
-                    }
-
-                    return filtered;
+                if (
+                    filtered.length > 1 &&
+                    isFilter(filteredSelector[0]) &&
+                    filteredSelector.some(isTraversal)
+                ) {
+                    // Restore the order of the list, with each match once.
+                    const matches = new Set<AnyNode>(filtered);
+                    return elements.filter((element): element is Element =>
+                        matches.delete(element),
+                    );
                 }
 
+                return filtered;
+            } else {
                 found = new Set(filtered);
             }
         }
     }
 
+    // Filter the elements if some were not found, to keep their order.
     return found === undefined
         ? []
         : ((found.size === elements.length
               ? elements
-              : // Filter elements to preserve order
-                elements.filter((element) =>
+              : elements.filter((element) =>
                     (found as Set<AnyNode>).has(element),
                 )) as Element[]);
 }
@@ -264,7 +263,7 @@ function filterBySelector(
     selector: Selector[],
     elements: AnyNode[],
     options: FilterOptions,
-) {
+): Element[] {
     if (selector.some(isTraversal)) {
         /*
          * Get root node, run selector with the scope set to all of our nodes.
@@ -304,16 +303,17 @@ function filterBySelector(
 
 /**
  * Select matching elements from a root node or list of nodes.
- * @param selector Selector used to match elements.
- * @param root Root node or node list to search from.
- * @param options Options that control this operation.
- * @param limit Maximum number of results to return.
+ * @param selector - Selector used to match elements.
+ * @param root - Root node or node list to search from.
+ * @param options - Options that control this operation.
+ * @param limit - Maximum number of results to return.
+ * @returns The matching elements.
  */
 export function select(
     selector: string | ((element: Element) => boolean),
     root: AnyNode | AnyNode[],
     options: Options = {},
-    limit = Number.POSITIVE_INFINITY,
+    limit: number = Number.POSITIVE_INFINITY,
 ): Element[] {
     if (typeof selector === "function") {
         return find(root, selector, limit);
@@ -330,10 +330,11 @@ export function select(
  * part can start with one (`+ ul`). Positional pseudos such as `:first` count
  * once over the whole result, not per context element or part. `:scope` is
  * `options.context`, else the roots, as in `select()`.
- * @param selector Selector used to match elements.
- * @param context Selector for the elements to search in.
- * @param root Root node or node list to search from.
- * @param options Options that control this operation.
+ * @param selector - Selector used to match elements.
+ * @param context - Selector for the elements to search in.
+ * @param root - Root node or node list to search from.
+ * @param options - Options that control this operation.
+ * @returns The matching elements, in document order.
  */
 export function selectInContext(
     selector: string,
@@ -364,8 +365,10 @@ export function selectInContext(
 
     // A context part ends in a combinator, by default the descendant one.
     const types = contextGroups.map((group) => {
-        const last = group[group.length - 1];
-        if (!isTraversal(last)) return SelectorType.Descendant;
+        const last = group.at(-1);
+        if (last === undefined || !isTraversal(last)) {
+            return SelectorType.Descendant;
+        }
         group.pop();
         // A bare combinator (`>`) starts at the scope. Without relative selectors it stays, to be rejected.
         if (group.length === 0) {
@@ -378,16 +381,18 @@ export function selectInContext(
     // The roots in document order.
     const nodes = Array.isArray(root) ? DomUtils.uniqueSort(root) : root;
     // Join a selector part to every context part.
-    const join = (group: Selector[]) =>
-        contextGroups.map((part, index) =>
+    function join(group: Selector[]): Selector[][] {
+        return contextGroups.map((part, index) =>
             copy(link(part, types[index], group)),
         );
+    }
     const [plain, positional] = groupSelectors(selectorGroups);
     const results = positional.map((group) => {
         // The first positional counts over the matches in all context parts.
         const index = group.findIndex((token) => isFilter(token));
         const before = group.slice(0, index);
-        if (before.length === 0 || isTraversal(before[before.length - 1])) {
+        const last = before.at(-1);
+        if (last === undefined || isTraversal(last)) {
             before.push(UNIVERSAL_SELECTOR);
         }
         const { name, data } = group[index] as CheerioSelector;
@@ -457,11 +462,12 @@ function selectParsed(
 
 /**
  *
- * @param root Element(s) to search from.
- * @param selector Selector to look for.
- * @param options Options for querying.
- * @param shouldQueryForSelector Search below `root` for the part before the first positional, instead of filtering `root` by it.
- * @param totalLimit Overall cap on the number of collected results.
+ * @param root - Element(s) to search from.
+ * @param selector - Selector to look for.
+ * @param options - Options for querying.
+ * @param shouldQueryForSelector - Search below `root` for the part before the first positional, instead of filtering `root` by it.
+ * @param totalLimit - Overall cap on the number of collected results.
+ * @returns The matching elements.
  */
 function findFilterElements(
     root: AnyNode | AnyNode[],
@@ -478,7 +484,7 @@ function findFilterElements(
         lastTraversalIndex--;
     }
 
-    for (let start = 0; ; ) {
+    for (let start = 0; ;) {
         let filterIndex = start;
         while (
             filterIndex < selector.length &&
@@ -494,24 +500,24 @@ function findFilterElements(
             sub.unshift(UNIVERSAL_SELECTOR);
         }
 
-        const filter = selector[filterIndex] as CheerioSelector | undefined;
+        const positional = selector[filterIndex] as CheerioSelector | undefined;
         // If we are at the end of the selector, we can limit the number of elements to retrieve.
         const partLimit =
             selector.length - 1 === filterIndex
                 ? totalLimit
                 : Number.POSITIVE_INFINITY;
 
-        const position = parsePosition(filter?.data);
+        const position = parsePosition(positional?.data);
 
         /*
          * Set the number of elements to retrieve.
          * Eg. for :first, we only have to get a single element.
          */
-        const limit = filter
-            ? getLimit(filter.name, position, partLimit)
+        const limit = positional
+            ? getLimit(positional.name, position, partLimit)
             : totalLimit;
 
-        if (filter && limit === 0) return [];
+        if (positional && limit === 0) return [];
 
         // Parts after a positional are searched for when they have a traversal.
         const shouldSearch =
@@ -522,10 +528,10 @@ function findFilterElements(
         let elements: Element[];
         if (sub.length === 0) {
             const nodes = root as AnyNode[];
-            if (filter?.name === "first") {
+            if (positional?.name === "first") {
                 const first = nodes.find(
                     (node, index): node is Element =>
-                        // eslint-disable-next-line unicorn/no-computed-property-existence-check -- Skip holes, like `filter`.
+                        // Skip holes, like `filter`.
                         index in nodes && isTag(node),
                 );
                 elements = first ? [first] : [];
@@ -535,15 +541,15 @@ function findFilterElements(
         } else {
             elements = shouldSearch
                 ? findElements(root, [sub], options, limit)
-                : filterElements(root, [sub], options, filter && limit);
+                : filterElements(root, [sub], options, positional && limit);
         }
 
-        if (!filter) return elements;
+        if (!positional) return elements;
 
         const result = filterByPosition(
-            filter.name,
+            positional.name,
             elements.slice(0, limit),
-            filter.data,
+            positional.data,
             position,
             options,
             partLimit,
@@ -565,9 +571,7 @@ function findFilterElements(
 
             if (isSibling(selector[next].type)) {
                 // If we have a sibling traversal, we need to also look at the siblings.
-                root = DomUtils.removeSubsets(
-                    appendNextSiblings(result),
-                ) as Element[];
+                root = DomUtils.removeSubsets(appendNextSiblings(result));
             }
 
             const origins = new Set(result);
@@ -624,7 +628,8 @@ function find(
 /**
  * Get each passed node, followed by its next siblings, visiting each
  * sibling once.
- * @param root Node(s) to add the next siblings of.
+ * @param root - Node(s) to add the next siblings of.
+ * @returns The nodes, each followed by its next siblings.
  */
 function appendNextSiblings(root: AnyNode | AnyNode[]): AnyNode[] {
     const nodes = Array.isArray(root) ? root : [root];
