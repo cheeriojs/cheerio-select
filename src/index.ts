@@ -526,14 +526,16 @@ function find(
     options: Options,
     limit = Number.POSITIVE_INFINITY,
 ): Element[] {
-    if (isMatch.shouldTestNextSiblings) root = appendNextSiblings(root);
+    const nodes = isMatch.shouldTestNextSiblings
+        ? appendNextSiblings(root)
+        : root;
     // `prepareContext` drops roots inside other roots, which may be in a template.
-    const given = Array.isArray(root) ? root : [];
+    const given = Array.isArray(nodes) ? nodes : [];
     const roots = prepareContext<AnyNode, Element>(
-        Array.isArray(root) ? [...root] : root,
+        Array.isArray(nodes) ? [...nodes] : nodes,
         adapter,
     );
-    return findAll(roots, given, isMatch, options.xmlMode, limit);
+    return findAll(roots, given, isMatch, options.xmlMode, limit, root);
 }
 
 /**

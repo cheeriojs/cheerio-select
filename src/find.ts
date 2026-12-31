@@ -23,6 +23,7 @@ export function isHtmlTemplate(node: AnyNode): boolean {
  * @param isMatch - Predicate applied to elements in scope.
  * @param xmlMode - Whether to traverse every template as an ordinary element.
  * @param limit - Maximum number of matches.
+ * @param searchRoot - What the search was started with. If it is a template, its contents are searched, too.
  * @returns The matches, in document order.
  */
 export function findAll(
@@ -31,6 +32,7 @@ export function findAll(
     isMatch: (element: Element) => boolean,
     xmlMode: boolean | undefined,
     limit: number,
+    searchRoot: AnyNode | AnyNode[],
 ): Element[] {
     const result: Element[] = [];
     if (limit <= 0) return result;
@@ -53,7 +55,7 @@ export function findAll(
                 result.push(node);
                 if (result.length >= limit) return result;
             }
-            if (!xmlMode && isHtmlTemplate(node)) {
+            if (!xmlMode && isHtmlTemplate(node) && node !== searchRoot) {
                 // Below, search only the roots given inside the contents.
                 if (given.length <= roots.length) continue;
                 inner ??= new Set(given);
