@@ -196,7 +196,10 @@ describe("index", () => {
         const [text, p] = parseDocument("Text<p>").children;
 
         // oxlint-disable-next-line no-sparse-arrays -- Test a missing slot.
-        expect(filter(":first", [, text, p] as AnyNode[])).toStrictEqual([p]);
+        const sparse = [, text, p] as AnyNode[];
+
+        expect(filter(":first", sparse)).toStrictEqual([p]);
+        expect(filter(":root p:first", sparse)).toStrictEqual([]);
         expect(filter("p:first", ps)).toHaveLength(1);
         expect(filter("div p:first", ps)).toHaveLength(1);
         expect(filter("div:first p:first", ps)).toHaveLength(1);
