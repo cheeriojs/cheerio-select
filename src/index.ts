@@ -289,7 +289,9 @@ function filterBySelector(
         }
         let parent: AnyNode | null = null;
         let context: AnyNode[] = [];
-        for (const element of elements) {
+        for (const element of elements as (AnyNode | undefined)[]) {
+            // Skip holes, like `filter`.
+            if (element === undefined) continue;
             // Siblings share a tree.
             if (element.parent !== parent || !parent) {
                 ({ parent } = element);
