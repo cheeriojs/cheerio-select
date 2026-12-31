@@ -57,6 +57,10 @@ describe("templates", () => {
         const deep = DomUtils.getElementById("deep", dom) as Element;
         const out = DomUtils.getElementById("out", dom) as Element;
 
+        expect(select("p, + p", template)).toStrictEqual([
+            ...select("p", template),
+            ...select("+ p", template),
+        ]);
         expect(ids(select("p", [inner, div]))).toStrictEqual(["in", "out"]);
         expect(ids(select("p:first", [div, inner]))).toStrictEqual(["in"]);
         expect(ids(select("b", [div, inner, deep]))).toStrictEqual(["deep"]);
