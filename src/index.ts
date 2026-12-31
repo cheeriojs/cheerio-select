@@ -466,8 +466,17 @@ function findFilterElements(
         if (positional && limit === 0) return [];
 
         // Parts after a positional are searched for when they have a traversal.
+        const traversal = start > 0 ? sub.find(isTraversal) : undefined;
         const shouldSearch =
-            start > 0 ? sub.some(isTraversal) : shouldQueryForSelector;
+            start > 0 ? traversal !== undefined : shouldQueryForSelector;
+        if (
+            traversal?.type === SelectorType.Sibling ||
+            traversal?.type === SelectorType.Adjacent
+        ) {
+            // If we have a sibling traversal, we need to also look at the siblings.
+            root = appendNextSiblings(root);
+            scope = DomUtils.removeSubsets([...root]);
+        }
         // As in jQuery, a search that starts with a positional looks at all elements: `:last` is `*:last`.
         if (shouldSearch && sub.length === 0) sub.push(UNIVERSAL_SELECTOR);
         // Without a search, `root` is a list. Filtering stops at the limit of a positional; the part after the last positional is filtered in full.
@@ -511,18 +520,6 @@ function findFilterElements(
         scope = result;
 
         if (lastTraversalIndex > filterIndex) {
-            const next = selector
-                .slice(start)
-                .find((token) => isTraversal(token) || isFilter(token));
-            if (
-                next?.type === SelectorType.Sibling ||
-                next?.type === SelectorType.Adjacent
-            ) {
-                // If we have a sibling traversal, we need to also look at the siblings.
-                root = appendNextSiblings(result);
-                scope = DomUtils.removeSubsets([...root]);
-            }
-
             const origins = new Set(result);
             options = {
                 ...options,
