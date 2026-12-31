@@ -128,6 +128,21 @@ describe("templates", () => {
         ).toStrictEqual(["out", "in", "out2", "in2"]);
     });
 
+    it.each(shapes)(
+        "should match siblings of the scope in contents %s",
+        (_, parse) => {
+            const dom = parse(
+                '<template><p id="a"></p><p id="b"></p></template><p id="out"></p>',
+            );
+            const [a, b] = ["a", "b"].map(
+                (id) => DomUtils.getElementById(id, dom) as Element,
+            );
+
+            expect(filter(":scope + p:first", [a, b])).toStrictEqual([b]);
+            expect(filter(":not(:scope + p:first)", [a, b])).toStrictEqual([a]);
+        },
+    );
+
     it("should look up the root of nested elements once", () => {
         const dom = parseDocument("<div>".repeat(100));
         const elements = select("div", dom);
