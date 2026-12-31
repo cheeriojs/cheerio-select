@@ -1,6 +1,8 @@
 import { innerText } from "domutils";
 import { parseDocument } from "htmlparser2";
-import { select } from "../src";
+import { describe, expect, it } from "vitest";
+
+import { select } from "../src/index.js";
 
 const testCases: [
     name: string,
@@ -54,29 +56,30 @@ const testCases: [
 ];
 
 describe("cheerio-advanced-selectors — #find()", () => {
-    for (const [name, html, selector, text] of testCases) {
-        it(name, () => {
-            const document = parseDocument(html);
-            const result = select(selector, document);
-            expect(innerText(result)).toBe(text);
-        });
-    }
+    it.each(testCases)("%s", (_name, html, selector, text) => {
+        const document = parseDocument(html);
+        const result = select(selector, document);
 
-    it("Custom context", () => {
+        expect(innerText(result)).toBe(text);
+    });
+
+    it("custom context", () => {
         const document = parseDocument("<div>foo</div><div>bar</div>");
         const result = select("div:eq(1)", document, {
             context: document.children[0],
         });
+
         expect(innerText(result)).toBe("bar");
     });
 
-    it("Custom root", () => {
+    it("custom root", () => {
         const document = parseDocument(
             "<div><span>foo</span></div><div><span>bar</span></div>",
         );
         const result = select("span:eq(1)", document, {
             root: document,
         });
+
         expect(innerText(result)).toBe("bar");
     });
 });

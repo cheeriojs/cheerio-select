@@ -9,10 +9,11 @@ import type { Element } from "domhandler";
 import type { Options } from "./index.js";
 import { isFilter } from "./positionals.js";
 
-const SCOPE_PSEUDO: Selector = {
-    type: SelectorType.Pseudo,
-    name: "scope",
+/** The `:scope` selector. */
+export const SCOPE_PSEUDO: Selector = {
     data: null,
+    name: "scope",
+    type: SelectorType.Pseudo,
 };
 const DESCENDANT_COMBINATOR: Selector = { type: SelectorType.Descendant };
 
@@ -26,9 +27,9 @@ type HasMatch = (
 /**
  * Prepare the `:has()` pseudos with a positional in their argument for
  * `css-select`, which doesn't know positionals.
- * @param selectors Parsed selectors. They are changed in place.
- * @param options Options for the query.
- * @param hasMatch Function to search from an element with.
+ * @param selectors - Parsed selectors. They are changed in place.
+ * @param options - Options for the query.
+ * @param hasMatch - Function to search from an element with.
  * @returns The options to use the selectors with.
  */
 export function bindHas(
@@ -42,7 +43,10 @@ export function bindHas(
     for (let index = 0; list; index++) {
         for (const selector of list) {
             for (const token of selector) {
-                if (token.type === "pseudo" && Array.isArray(token.data)) {
+                if (
+                    token.type === SelectorType.Pseudo &&
+                    Array.isArray(token.data)
+                ) {
                     nested.push(token);
                 }
             }
@@ -67,14 +71,15 @@ export function bindHas(
         // `css-select` passes a string on to a custom pseudo.
         token.data = String(tests.length);
         if (tests.length === 0) {
-            const isMatch = (element: Element, index?: string | null) =>
-                tests[Number(index)](element);
+            function isMatch(element: Element, index?: string | null): boolean {
+                return tests[Number(index)](element);
+            }
             options = {
                 ...options,
                 pseudos: {
                     ...pseudos,
-                    has: pseudos?.["has"] ?? isMatch,
                     HAS: isMatch,
+                    has: pseudos?.["has"] ?? isMatch,
                 },
             };
         }
@@ -86,9 +91,10 @@ export function bindHas(
 
 /**
  * Create a function that tests whether an element matches a `:has()`.
- * @param argument Argument of the `:has()`.
- * @param options Options for the query.
- * @param hasMatch Function to search from an element with.
+ * @param argument - Argument of the `:has()`.
+ * @param options - Options for the query.
+ * @param hasMatch - Function to search from an element with.
+ * @returns The test, which remembers its answers.
  */
 function createTest(
     argument: Selector[][],

@@ -1,14 +1,29 @@
 import { type AnyNode, type Element, hasChildren, isTag } from "domhandler";
-import { isHtmlTemplate } from "./helpers.js";
+
+/**
+ * Check for a `template` element whose children are its contents. Without a
+ * recorded namespace (htmlparser2), every `template` counts as HTML.
+ * @param node - Node to inspect.
+ * @returns Whether `node` is an HTML template.
+ */
+export function isHtmlTemplate(node: AnyNode): boolean {
+    return (
+        isTag(node) &&
+        node.name === "template" &&
+        (node.namespace === undefined ||
+            node.namespace === "http://www.w3.org/1999/xhtml")
+    );
+}
 
 /**
  * Find matches in depth-first order. Inside HTML template contents, a supplied
  * root starts a new search.
- * @param roots Prepared outer roots, in traversal order.
- * @param given Roots supplied before subset removal.
- * @param isMatch Predicate applied to elements in scope.
- * @param xmlMode Whether to traverse every template as an ordinary element.
- * @param limit Maximum number of matches.
+ * @param roots - Prepared outer roots, in traversal order.
+ * @param given - Roots supplied before subset removal.
+ * @param isMatch - Predicate applied to elements in scope.
+ * @param xmlMode - Whether to traverse every template as an ordinary element.
+ * @param limit - Maximum number of matches.
+ * @returns The matches, in document order.
  */
 export function findAll(
     roots: AnyNode[],
@@ -21,7 +36,7 @@ export function findAll(
     if (limit <= 0) return result;
 
     let inner: Set<AnyNode> | undefined;
-    const stack = [{ nodes: roots, index: 0, shouldSearch: true }];
+    const stack = [{ index: 0, nodes: roots, shouldSearch: true }];
     let depth = 0;
     while (depth >= 0) {
         const frame = stack[depth];
@@ -55,7 +70,7 @@ export function findAll(
                 next.index = 0;
                 next.shouldSearch = shouldSearch;
             } else {
-                stack.push({ nodes: node.children, index: 0, shouldSearch });
+                stack.push({ index: 0, nodes: node.children, shouldSearch });
             }
         }
     }
