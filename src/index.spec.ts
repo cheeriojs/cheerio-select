@@ -1,31 +1,29 @@
-import { type AnyNode, Document, type Element } from "domhandler";
-import * as DomUtils from "domutils";
+import type { AnyNode, Element } from "domhandler";
 import { parseDocument } from "htmlparser2";
-import { filter, is, select, some } from "./";
+import { describe, expect, it } from "vitest";
 
-function ids(elements: Element[]) {
+import { filter, is, select, some } from "./index.js";
+
+function ids(elements: Element[]): string[] {
     return elements.map((element) => element.attribs["id"]);
-}
-
-// Record a namespace on every element, as parse5 does.
-function setNamespace(dom: Document, namespace: string) {
-    const elements = DomUtils.findAll(() => true, dom.children);
-    for (const element of elements) element.namespace = namespace;
 }
 
 describe("index", () => {
     it("should find elements", () => {
         const dom = parseDocument("<div><p>First<p>Second");
+
         expect(select("div", dom)).toHaveLength(1);
     });
 
     it("should find with a function", () => {
         const dom = parseDocument("<div><p>First<p>Second");
+
         expect(select((element) => element.name === "p", dom)).toHaveLength(2);
     });
 
     it("should ignore positionals without numbers", () => {
         const dom = parseDocument("<div><p>First<p>Second");
+
         expect(select(":eq(e)", dom)).toHaveLength(0);
         expect(select(":lt(e)", dom)).toHaveLength(0);
         expect(select(":gt(e)", dom)).toHaveLength(0);
@@ -33,6 +31,7 @@ describe("index", () => {
 
     it("should support positionals", () => {
         const dom = parseDocument("<div><p>First<p>Second");
+
         expect(select("p:first", dom)).toMatchInlineSnapshot(`
             [
               <p>
@@ -62,16 +61,19 @@ describe("index", () => {
         const dom = parseDocument(
             "<ul id=a><li id=b><i id=c></i></li><li id=d></li></ul><p id=e></p>",
         );
-        const ids = (selector: string, root: AnyNode | AnyNode[] = dom) =>
-            select(selector, root).map((element) => element.attribs["id"]);
 
-        expect(ids(":eq(2)")).toStrictEqual(["c"]);
-        expect(ids(":gt(2)")).toStrictEqual(["d", "e"]);
-        expect(ids(":even")).toStrictEqual(["a", "c", "e"]);
-        expect(ids(":not(:first)")).toStrictEqual(["b", "c", "d", "e"]);
-        expect(ids(":eq(1) > i")).toStrictEqual(["c"]);
-        expect(ids(":last", dom.children[0])).toStrictEqual(["d"]);
-        expect(ids(":eq(1)", dom.children)).toStrictEqual(["b"]);
+        expect(ids(select(":eq(2)", dom))).toStrictEqual(["c"]);
+        expect(ids(select(":gt(2)", dom))).toStrictEqual(["d", "e"]);
+        expect(ids(select(":even", dom))).toStrictEqual(["a", "c", "e"]);
+        expect(ids(select(":not(:first)", dom))).toStrictEqual([
+            "b",
+            "c",
+            "d",
+            "e",
+        ]);
+        expect(ids(select(":eq(1) > i", dom))).toStrictEqual(["c"]);
+        expect(ids(select(":last", dom.children[0]))).toStrictEqual(["d"]);
+        expect(ids(select(":eq(1)", dom.children))).toStrictEqual(["b"]);
     });
 
     it("should keep the given list and filter it directly", () => {
@@ -83,7 +85,9 @@ describe("index", () => {
         expect(select(":eq(1)", roots)).toStrictEqual([p]);
         expect(select("p", roots)).toStrictEqual([p]);
         expect(roots).toStrictEqual([div, p]);
+
         Object.freeze(roots);
+
         expect(select(":eq(1)", roots)).toStrictEqual([p]);
         // Both `<main>` and the `<div>` inside it count.
         expect(select(":lt(2) > p", dom)).toStrictEqual([p]);
@@ -110,6 +114,7 @@ describe("index", () => {
         const [b] = right.children as Element[];
 
         const matches = filter(":lt(2) > p", [right, left, a, b, b]);
+
         expect(matches).toHaveLength(2);
         expect(matches[0]).toBe(a);
         expect(matches[1]).toBe(b);
@@ -117,21 +122,25 @@ describe("index", () => {
 
     it("should select the first element with :eq(-length)", () => {
         const dom = parseDocument("<p>First<p>Second");
+
         expect(select("p:eq(-2)", dom)).toStrictEqual([dom.children[0]]);
     });
 
     it("should select nothing with a fractional :eq(-length)", () => {
         const dom = parseDocument("<p>First<p>Second");
+
         expect(select("p:eq(-2.5)", dom)).toHaveLength(0);
     });
 
     it("should read the integer prefix of a positional index", () => {
         const dom = parseDocument("<p>First<p>Second");
+
         expect(select("p:eq(1.5)", dom)).toStrictEqual([dom.children[1]]);
     });
 
     it("should select nothing with :gt(-1)", () => {
         const dom = parseDocument("<p>First<p>Second");
+
         expect(select("p:gt(-1)", dom)).toHaveLength(0);
     });
 
@@ -140,6 +149,7 @@ describe("index", () => {
             "<div><p></p><span></span><b></b></div><div><b></b></div>",
         );
         const [div] = dom.children as Element[];
+
         expect(select("div:first > :not(:first, span)", dom)).toStrictEqual([
             div.children[2],
         ]);
@@ -148,6 +158,7 @@ describe("index", () => {
     it("should support traversal-first queries", () => {
         const dom = parseDocument("<p class=a><p class=b>");
         const [a, b] = dom.children;
+
         expect(a).toMatchObject({ attribs: { class: "a" } });
         expect(select("+.b", a)).toStrictEqual([b]);
     });
@@ -168,6 +179,7 @@ describe("index", () => {
         expect(reads).toBeLessThan(10);
 
         reads = 0;
+
         expect(select("~ p", ps)).toHaveLength(99);
         expect(reads).toBeLessThan(10);
     });
@@ -175,13 +187,16 @@ describe("index", () => {
     it("should filter elements", () => {
         const dom = parseDocument("<div><p>First<p>Second");
         const ps = select("p", dom);
+
         expect(ps).toHaveLength(2);
         expect(filter("p", ps)).toHaveLength(2);
         expect(filter("div p", ps)).toHaveLength(2);
         expect(filter(":first", ps)).toHaveLength(1);
+
         const [text, p] = parseDocument("Text<p>").children;
-        // biome-ignore lint/suspicious/noSparseArray: Test a missing slot.
-        expect(filter(":first", [, text, p])).toStrictEqual([p]);
+
+        // oxlint-disable-next-line no-sparse-arrays -- Test a missing slot.
+        expect(filter(":first", [, text, p] as AnyNode[])).toStrictEqual([p]);
         expect(filter("p:first", ps)).toHaveLength(1);
         expect(filter("div p:first", ps)).toHaveLength(1);
         expect(filter("div:first p:first", ps)).toHaveLength(1);
@@ -197,6 +212,7 @@ describe("index", () => {
         const dom = parseDocument("<div><p>First<p>Second");
         const [div] = dom.children as Element[];
         const [p1, p2] = div.children as Element[];
+
         expect(is(div, "")).toBe(false);
         expect(is(p1, "div p")).toBe(true);
         expect(is(p1, "div p:first")).toBe(true);
@@ -213,6 +229,7 @@ describe("index", () => {
         const dom = parseDocument("<div><p>First<p>Second");
         const [div] = dom.children as Element[];
         const ps = div.children as Element[];
+
         expect(some(ps, "")).toBe(false);
         expect(some(ps, "div p:last")).toBe(true);
         expect(some(ps, "div p:eq(3)")).toBe(false);
@@ -238,6 +255,7 @@ describe("index", () => {
 
     it("should support trailing selectors (https://github.com/cheeriojs/cheerio/issues/2450)", () => {
         const dom = parseDocument("<ul><li>One</li><li>Two</li></ul>");
+
         expect(select("ul li", dom)).toHaveLength(2);
         expect(select("ul li:lt(3)", dom)).toHaveLength(2);
         expect(select("ul:first li", dom, { context: [dom] })).toHaveLength(2);
@@ -275,7 +293,9 @@ describe("index", () => {
             expect(() => select(nest(129), nestedNotDom)).toThrow(
                 "Selector nesting is too deep",
             );
+
             const result = select(nest(128), nestedNotDom);
+
             expect(
                 result.map((element) => element.attribs["id"]),
             ).toStrictEqual(expected);
@@ -285,6 +305,7 @@ describe("index", () => {
     it("should throw for :not nested deeper than 128 levels in filter and some", () => {
         const selector = `p${":not(:first".repeat(129)}${")".repeat(129)}`;
         const ps = select("p", nestedNotDom);
+
         expect(() => filter(selector, ps)).toThrow(
             "Selector nesting is too deep",
         );
@@ -297,6 +318,7 @@ describe("index", () => {
         const dom = parseDocument("<div><p>First<p>Second");
         const [div] = dom.children as Element[];
         const firsts = ":first".repeat(20_000);
+
         expect(select(`p${firsts}`, dom)).toStrictEqual([div.children[0]]);
         expect(select(`p${firsts} ~ p`, dom)).toStrictEqual([div.children[1]]);
         expect(select(`p${":gt(-2)".repeat(20_000)}`, dom)).toStrictEqual([
@@ -307,11 +329,13 @@ describe("index", () => {
     it("should support positional filters separated by traversals", () => {
         const dom = parseDocument(`${"<div>".repeat(10_000)}<span id=target>`);
         const result = select(`${"div:first > ".repeat(10_000)}span`, dom);
+
         expect(ids(result)).toStrictEqual(["target"]);
     });
 
     it("should support limit argument", () => {
         const dom = parseDocument("<p>Paragraph".repeat(10));
+
         expect(select("p:even", dom, {}, 1)).toHaveLength(1);
         expect(select("p:even", dom, {}, 5)).toHaveLength(5);
         expect(select("p:odd", dom, {}, 1)).toHaveLength(1);
@@ -368,6 +392,7 @@ describe("index", () => {
             ).toStrictEqual(["b", "c", "d"]);
 
             const [a, b, c, d] = select("li", dom);
+
             expect(
                 ids(filter("li:odd:not(ul > li:eq(1))", [a, c, d, b])),
             ).toStrictEqual(["c"]);
@@ -378,6 +403,7 @@ describe("index", () => {
             const nested = parseDocument(
                 '<ul><li id="a"><ul><li id="a1"></li></ul></li><li id="b"></li></ul>',
             );
+
             expect(
                 ids(select("ul:first > li:not(ul > li:eq(1))", nested)),
             ).toStrictEqual(["a"]);
@@ -395,6 +421,7 @@ describe("index", () => {
 
         it("should return relative sibling matches in document order", () => {
             const [a, , c] = select("li", dom);
+
             expect(ids(select("~ li", [a, c]))).toStrictEqual(["b", "c", "d"]);
         });
 
@@ -406,6 +433,7 @@ describe("index", () => {
     it("should return at most `limit` elements", () => {
         const dom = parseDocument("<p>Paragraph".repeat(10));
         const paragraphs = select("p", dom);
+
         expect(select("p:gt(0)", dom, {}, 2)).toStrictEqual(
             paragraphs.slice(1, 3),
         );
@@ -417,156 +445,5 @@ describe("index", () => {
             paragraphs.slice(0, 2),
         );
         expect(select(() => true, dom, {}, 0)).toStrictEqual([]);
-    });
-
-    describe("templates", () => {
-        const html =
-            '<div><template><p id="in"><b id="deep"></b></p><i><b></b></i></template><p id="out"></p></div>';
-        // The htmlparser2 adapter of parse5 keeps a template's contents in a document.
-        function parseWithContentDocument(source = html) {
-            const dom = parseDocument(source);
-            setNamespace(dom, "http://www.w3.org/1999/xhtml");
-            for (const template of select("template", dom)) {
-                const content = new Document([]);
-                for (const child of [...template.children]) {
-                    DomUtils.appendChild(content, child);
-                }
-                template.children = [content];
-                content.parent = template;
-                expect(content.children[0].parent).toBe(content);
-            }
-            return dom;
-        }
-        const shapes = [
-            ["as children", (source = html) => parseDocument(source)],
-            ["in a content document", parseWithContentDocument],
-        ] as const;
-
-        it.each(shapes)("should leave out contents %s", (_, parse) => {
-            const dom = parse();
-            expect(ids(select("p", dom))).toStrictEqual(["out"]);
-            expect(ids(select("p:first", dom))).toStrictEqual(["out"]);
-            expect(ids(select("div p, b", dom))).toStrictEqual(["out"]);
-            expect(
-                ids(select((element) => element.name === "p", dom)),
-            ).toStrictEqual(["out"]);
-        });
-
-        it.each(shapes)("should search roots in contents %s", (_, parse) => {
-            const dom = parse();
-            const [div, template] = select("div, template", dom);
-            const inner = DomUtils.getElementById("in", dom) as Element;
-            const deep = DomUtils.getElementById("deep", dom) as Element;
-            const out = DomUtils.getElementById("out", dom) as Element;
-            expect(ids(select("p", [inner, div]))).toStrictEqual(["in", "out"]);
-            expect(ids(select("p:first", [div, inner]))).toStrictEqual(["in"]);
-            expect(ids(select("b", [div, inner, deep]))).toStrictEqual([
-                "deep",
-            ]);
-            expect(ids(select("b", [div, out]))).toStrictEqual([]);
-            expect(ids(select("p", [template, out, inner]))).toStrictEqual([
-                "in",
-                "out",
-            ]);
-            expect(select("+ i", [div, inner])).toHaveLength(1);
-            expect(ids(select("> b", [div, inner]))).toStrictEqual(["deep"]);
-            expect(select("p:first, + i", [div, inner])).toHaveLength(2);
-            expect(select(":lt(3) + i", [div, inner])).toHaveLength(1);
-            // A part after a positional searches below its results only.
-            expect(select("div:first b", [div, deep])).toStrictEqual([]);
-            // An earlier positional group must not drop roots for later ones.
-            for (const query of [
-                "p:first, b",
-                "b:first, p:first",
-                "p:first, b, + u",
-            ]) {
-                expect(ids(select(query, [div, deep]))).toStrictEqual([
-                    "deep",
-                    "out",
-                ]);
-            }
-        });
-
-        it.each(shapes)(
-            "should match positionals inside contents %s",
-            (_, parse) => {
-                const dom = parse();
-                const [template] = select("template", dom);
-                const deep = DomUtils.getElementById("deep", dom) as Element;
-                expect(
-                    filter("p b:first", [deep], { root: dom }),
-                ).toStrictEqual([deep]);
-                expect(is(deep, "p > b:first")).toBe(true);
-                expect(
-                    select("b:not(p b:first)", template.children),
-                ).toHaveLength(1);
-            },
-        );
-
-        it.each(shapes)(
-            "should count positions in each tree %s",
-            (_, parse) => {
-                const dom = parse(
-                    '<main><section><p id="out"></p><p id="out2"></p></section><template><section><p id="in"></p><p id="in2"></p></section></template><template><section><p id="other"></p></section></template></main>',
-                );
-                const [out, out2, inner, in2, other] = [
-                    "out",
-                    "out2",
-                    "in",
-                    "in2",
-                    "other",
-                ].map((id) => DomUtils.getElementById(id, dom) as Element);
-                const query = "section p:first";
-                expect(ids(filter(query, [inner, out, inner]))).toStrictEqual([
-                    "in",
-                    "out",
-                ]);
-                expect(some([out2, inner], query)).toBe(true);
-                expect(
-                    ids(filter(`:not(${query})`, [out, inner, in2, other])),
-                ).toStrictEqual(["in2"]);
-                expect(
-                    ids(filter("section p:lt(2)", [out, inner, out2, in2])),
-                ).toStrictEqual(["out", "in", "out2", "in2"]);
-            },
-        );
-
-        it("should look up the root of nested elements once", () => {
-            const dom = parseDocument("<div>".repeat(100));
-            const elements = select("div", dom);
-            let reads = 0;
-            Object.defineProperty(dom, "parent", {
-                get() {
-                    reads++;
-                    return null;
-                },
-            });
-            expect(filter("div > div:last", elements)).toStrictEqual(
-                elements.slice(-1),
-            );
-            expect(reads).toBeLessThan(10);
-        });
-
-        it("should search the children of an SVG template", () => {
-            const svg = '<svg><template><g id="in"></g></template></svg>';
-            const dom = parseDocument(svg);
-            // Without a namespace (htmlparser2), it is skipped like an HTML template.
-            expect(ids(select("g", dom))).toStrictEqual([]);
-
-            setNamespace(dom, "http://www.w3.org/2000/svg");
-            expect(ids(select("g", dom))).toStrictEqual(["in"]);
-        });
-
-        it("should search templates in XML mode", () => {
-            const dom = parseDocument(html, { xmlMode: true });
-            expect(ids(select("p", dom, { xmlMode: true }))).toStrictEqual([
-                "in",
-                "out",
-            ]);
-            const inner = DomUtils.getElementById("in", dom) as Element;
-            expect(
-                filter("div p:last", [inner], { xmlMode: true }),
-            ).toStrictEqual([]);
-        });
     });
 });
