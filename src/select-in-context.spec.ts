@@ -154,7 +154,7 @@ describe("selectInContext", () => {
         // Css-select rewrites `:has(> b)` in place when it compiles it.
         for (const selector of ["p:first, b:first", "b:first, p:first"]) {
             expect(
-                selectInContext(selector, "*:has(> b)", [n0], {
+                selectInContext(selector, "*:has(> b), *:is(:has(> b))", [n0], {
                     context: [n2],
                 }),
             ).toStrictEqual([]);
