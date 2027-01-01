@@ -226,6 +226,8 @@ export default defineConfig({
             // Tests name elements `a`, `b` and `e`; the Sizzle helpers are `q` and `t`.
             "id-length",
         ),
+        // An early `continue` keeps loop bodies flat.
+        ...off("no-continue"),
         // `null` marks absent names, data and parents in css-what and domhandler.
         ...off("unicorn/no-null"),
         ...off(

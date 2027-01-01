@@ -155,6 +155,81 @@ describe("index", () => {
         ]);
     });
 
+    // The ids of the matches.
+    it.each([
+        // Positions count from each element, not across the document.
+        ["ul:has(li:eq(1))", "<ul id=a><li><li></ul><ul id=b><li></ul>", "a"],
+        ["ul:has(> li:last > b)", "<ul id=a><li><li><b></b></ul>", "a"],
+        ["ul:has(p, li:gt(0))", "<ul id=a><li><li></ul><ul><li></ul>", "a"],
+        ["ul:not(:has(li:first))", "<ul><li></ul><ul id=b></ul>", "b"],
+        ["ul:has(li:has(b:eq(1)))", "<ul id=a><li><b></b><b></b></ul>", "a"],
+        ["p:has(b:first):has(i:first)", "<p id=a><b></b><i></i><p><b>", "a"],
+        [
+            "p:first ~ p:has(b:first)",
+            "<p><p id=b><b></b><p id=c><b></b>",
+            "b c",
+        ],
+        // The element itself and what is around it are not in its descendants.
+        ["div:has(div p:first)", "<div><p></p></div>", ""],
+        ["div:has(+ b:first)", "<div id=a></div><b></b>", "a"],
+        ["div:has(i, + p, b:first)", "<div></div><b></b><p><i></i></p>", ""],
+        ["div:has(:scope > b:first)", "<div id=a><b></b></div>", "a"],
+        ["div:has(> p:not(div div p):first)", "<div><div><p></div></div>", ""],
+        // A nested `:not()` counts the elements found, not the document.
+        ["div:has(b:not(i:first b))", "<div id=a><i><b></b></i></div>", "a"],
+        // The contents of a template are not in its ancestors.
+        [
+            "div:has(b:first)",
+            "<div><template><i><b></b></i></template></div>",
+            "",
+        ],
+        [
+            "div:has(template:first b)",
+            "<div><template><b></b></template></div>",
+            "",
+        ],
+    ])("should select %s in %s", (selector, html, expected) => {
+        const matches = select(selector, parseDocument(html));
+
+        expect(ids(matches)).toStrictEqual(expected.split(" ").filter(Boolean));
+    });
+
+    it("should use the options for positionals inside :has()", () => {
+        const dom = parseDocument("<div><template><b></b></template></div>");
+        const [div] = dom.children as Element[];
+        const selector = ":has(b:first)";
+
+        expect(is(div, selector)).toBe(false);
+        expect(is(div, selector, { xmlMode: true })).toBe(true);
+        expect(filter(selector, [div], { xmlMode: true })).toStrictEqual([div]);
+
+        const pseudos = { custom: () => true, has: "div" };
+
+        expect(is(div, ":has(:custom:first)", { pseudos })).toBe(true);
+        expect(is(div, ":has:has(:custom:first)", { pseudos })).toBe(true);
+
+        // As in other `:has()`, these are only for the selector around it.
+        const template = div.children[0] as Element;
+        const options = {
+            context: div,
+            rootFunc: (element: Element) => element === template,
+        };
+
+        expect(is(template, ":has(> b:first)", options)).toBe(true);
+        expect(is(template, selector, options)).toBe(true);
+    });
+
+    it("should skip template contents in a document, as from parse5", () => {
+        const dom = parseDocument("<div><template></template></div>");
+        const [template] = (dom.children[0] as Element).children as Element[];
+        const contents = parseDocument("<i><b></b></i>");
+        contents.parent = template;
+        template.children = [contents];
+
+        expect(select("div:has(b:first)", dom)).toHaveLength(0);
+        expect(is(contents.children[0] as Element, ":has(b:first)")).toBe(true);
+    });
+
     it("should support traversal-first queries", () => {
         const dom = parseDocument("<p class=a><i></i><p class=b>");
         const [a, b] = dom.children as Element[];
@@ -197,7 +272,10 @@ describe("index", () => {
         const [text, p] = parseDocument("Text<p>").children;
 
         // oxlint-disable-next-line no-sparse-arrays -- Test a missing slot.
-        expect(filter(":first", [, text, p] as AnyNode[])).toStrictEqual([p]);
+        const sparse = [, text, p] as AnyNode[];
+
+        expect(filter(":first", sparse)).toStrictEqual([p]);
+        expect(filter(":root p:first", sparse)).toStrictEqual([]);
         expect(filter("p:first", ps)).toHaveLength(1);
         expect(filter("div p:first", ps)).toHaveLength(1);
         expect(filter("div:first p:first", ps)).toHaveLength(1);
@@ -237,6 +315,7 @@ describe("index", () => {
         expect(some(ps, "div p:eq(3), p:gt(2)")).toBe(false);
         expect(some(ps, "div p:gt(foo)")).toBe(false);
         expect(some([], "div p:first")).toBe(false);
+        expect(some([], ":first + p", { root: dom })).toBe(false);
         expect(() => some([], "div p:foo:first")).toThrow(
             "Unknown pseudo-class :foo",
         );
@@ -310,6 +389,14 @@ describe("index", () => {
             "Selector nesting is too deep",
         );
         expect(() => some(ps, selector)).toThrow(
+            "Selector nesting is too deep",
+        );
+    });
+
+    it("should throw for thousands of nested :not", () => {
+        const selector = `${":not(".repeat(6000)}p${")".repeat(6000)}`;
+
+        expect(() => select(selector, nestedNotDom)).toThrow(
             "Selector nesting is too deep",
         );
     });
@@ -444,5 +531,6 @@ describe("index", () => {
         expect(select(() => true, dom, {}, 2)).toStrictEqual(
             paragraphs.slice(0, 2),
         );
+        expect(select(() => true, dom, {}, 0)).toStrictEqual([]);
     });
 });
