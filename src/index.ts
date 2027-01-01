@@ -19,10 +19,12 @@ import {
 const adapter = { ...DomUtils, isTag };
 
 const UNIVERSAL_SELECTOR: Selector = {
+    // oxlint-disable-next-line unicorn/no-null -- css-what uses `null` for an absent value.
     namespace: null,
     type: SelectorType.Universal,
 };
 const SCOPE_PSEUDO: Selector = {
+    // oxlint-disable-next-line unicorn/no-null -- css-what uses `null` for an absent value.
     data: null,
     name: "scope",
     type: SelectorType.Pseudo,
@@ -86,6 +88,7 @@ export function some(
     );
 }
 
+// oxlint-disable-next-line max-lines-per-function, max-params -- One case per positional pseudo-class.
 function filterByPosition(
     positional: Filter,
     elements: Element[],
@@ -178,6 +181,7 @@ export function filter(
  * @param options - Options for selector.
  * @returns The matching elements, in their original order.
  */
+// oxlint-disable-next-line max-lines-per-function, max-statements -- Each selector adds its matches to `found`.
 function filterParsed(
     selector: Selector[][],
     elements: AnyNode[],
@@ -346,6 +350,7 @@ export function select(
  * @param totalLimit - Overall cap on the number of collected results.
  * @returns The matching elements.
  */
+// oxlint-disable-next-line max-lines-per-function, max-params, max-statements -- The parts of a selector narrow the same variables.
 function findFilterElements(
     root: AnyNode | AnyNode[],
     selector: Selector[],

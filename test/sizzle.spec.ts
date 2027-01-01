@@ -1,3 +1,5 @@
+/* oxlint-disable max-lines -- Sizzle's test suite, kept in one file as it was ported. */
+
 import { type AnyNode, type Element, isTag } from "domhandler";
 import * as DomUtils from "domutils";
 import { parseDocument } from "htmlparser2";
