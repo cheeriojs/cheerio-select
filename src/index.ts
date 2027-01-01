@@ -313,6 +313,7 @@ function filterBySelector(
             for (const element of matches) found.push(element);
         }
         if (trees.size < 2) return found;
+        // Restore the order of the list, with each match once.
         const matches = new Set<AnyNode>(found);
         return elements.filter((element) =>
             matches.delete(element),
@@ -477,6 +478,7 @@ function findFilterElements(
         ) {
             // If we have a sibling traversal, we need to also look at the siblings.
             root = appendNextSiblings(root);
+            // `removeSubsets` edits the list, so it gets a copy.
             scope = DomUtils.removeSubsets([...root]);
         }
         // As in jQuery, a search that starts with a positional looks at all elements: `:last` is `*:last`.
@@ -564,6 +566,7 @@ function find(
         : root;
     // `prepareContext` drops roots inside other roots, which may be in a template.
     const given = Array.isArray(nodes) ? nodes : [];
+    // It edits the list, so it gets a copy.
     const roots = prepareContext<AnyNode, Element>(
         Array.isArray(nodes) ? [...nodes] : nodes,
         adapter,
