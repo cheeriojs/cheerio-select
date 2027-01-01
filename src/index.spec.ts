@@ -197,7 +197,10 @@ describe("index", () => {
         const [text, p] = parseDocument("Text<p>").children;
 
         // oxlint-disable-next-line no-sparse-arrays -- Test a missing slot.
-        expect(filter(":first", [, text, p] as AnyNode[])).toStrictEqual([p]);
+        const sparse = [, text, p] as AnyNode[];
+
+        expect(filter(":first", sparse)).toStrictEqual([p]);
+        expect(filter(":root p:first", sparse)).toStrictEqual([]);
         expect(filter("p:first", ps)).toHaveLength(1);
         expect(filter("div p:first", ps)).toHaveLength(1);
         expect(filter("div:first p:first", ps)).toHaveLength(1);
@@ -237,6 +240,7 @@ describe("index", () => {
         expect(some(ps, "div p:eq(3), p:gt(2)")).toBe(false);
         expect(some(ps, "div p:gt(foo)")).toBe(false);
         expect(some([], "div p:first")).toBe(false);
+        expect(some([], ":first + p", { root: dom })).toBe(false);
         expect(() => some([], "div p:foo:first")).toThrow(
             "Unknown pseudo-class :foo",
         );
@@ -444,5 +448,6 @@ describe("index", () => {
         expect(select(() => true, dom, {}, 2)).toStrictEqual(
             paragraphs.slice(0, 2),
         );
+        expect(select(() => true, dom, {}, 0)).toStrictEqual([]);
     });
 });
