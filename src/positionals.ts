@@ -59,6 +59,16 @@ export function isFilter(s: Selector, depth = 0): s is CheerioSelector {
 }
 
 /**
+ * Read the integer prefix of a positional argument, or `NaN` without one.
+ * @param data - Argument of the positional filter.
+ * @returns The parsed integer.
+ */
+export function parsePosition(data?: string | null): number {
+    // eslint-disable-next-line unicorn/prefer-number-coercion -- Preserve integer-prefix parsing of selector arguments.
+    return Number.parseInt(data ?? "", 10);
+}
+
+/**
  * Calculate the maximum number of elements needed for a positional filter.
  * @param filter - Positional filter name to evaluate.
  * @param parsedNumber - Integer prefix of the filter argument, or `NaN`.

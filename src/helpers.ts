@@ -1,5 +1,6 @@
-import type { Selector } from "css-what";
-import type { AnyNode } from "domhandler";
+import { isTraversal, type Selector, SelectorType } from "css-what";
+import type { AnyNode, Element } from "domhandler";
+import * as DomUtils from "domutils";
 
 import { isFilter } from "./positionals.js";
 
@@ -33,4 +34,76 @@ export function groupSelectors(
     }
 
     return [plainSelectors, filteredSelectors];
+}
+
+/** The `*` selector. */
+export const UNIVERSAL_SELECTOR: Selector = {
+    namespace: null,
+    type: SelectorType.Universal,
+};
+
+/**
+ * Join results in document order. Sorting a long result costs more than finding
+ * it, so a single one is returned as it is.
+ * @param results - Results to join.
+ * @returns The joined results, without duplicates.
+ */
+export function merge(results: Element[][]): Element[] {
+    const found = results.filter((result) => result.length > 0);
+    return found.length > 1
+        ? DomUtils.uniqueSort(found.flat())
+        : (found[0] ?? []);
+}
+
+/**
+ * Copy a selector part with its nested selectors, which css-select changes when it compiles them.
+ * @param group - Selector part to copy.
+ * @returns The copy.
+ */
+export function copy(group: Selector[]): Selector[] {
+    return group.map((token) =>
+        token.type === SelectorType.Pseudo && Array.isArray(token.data)
+            ? { ...token, data: token.data.map(copy) }
+            : token,
+    );
+}
+
+/**
+ * Join a context part to a selector part.
+ * @param part - Context part.
+ * @param type - Combinator of the context part, used unless the selector part has its own (`+ ul`).
+ * @param group - Selector part.
+ * @returns The joined selector.
+ */
+export function link(
+    part: Selector[],
+    type: Selector["type"],
+    group: Selector[],
+): Selector[] {
+    if (!isTraversal(group[0])) {
+        return [...part, { type } as Selector, ...group];
+    }
+    if (type === SelectorType.Descendant) return [...part, ...group];
+    throw new Error("Did not expect successive traversals.");
+}
+
+/**
+ * Check whether a token type is a sibling combinator.
+ * @param type - Token type to check.
+ * @returns Whether the token is `+` or `~`.
+ */
+export function isSibling(type: Selector["type"]): boolean {
+    return type === SelectorType.Sibling || type === SelectorType.Adjacent;
+}
+
+/**
+ * Check whether a selector starts with `+` or `~` at the scope.
+ * @param group - Selector to check.
+ * @returns Whether the selector starts at the next siblings of the scope.
+ */
+export function isAtSiblings(group: Selector[]): boolean {
+    const [first] = group;
+    const isScope =
+        first.type === SelectorType.Pseudo && first.name === "scope";
+    return isSibling((isScope && group.length > 1 ? group[1] : first).type);
 }

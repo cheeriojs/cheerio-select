@@ -8,20 +8,26 @@ import { isTraversal, parse, type Selector, SelectorType } from "css-what";
 import { type AnyNode, type Document, type Element, isTag } from "domhandler";
 import * as DomUtils from "domutils";
 
-import { getDocumentRoot, groupSelectors } from "./helpers.js";
+import {
+    copy,
+    getDocumentRoot,
+    groupSelectors,
+    isAtSiblings,
+    isSibling,
+    link,
+    merge,
+    UNIVERSAL_SELECTOR,
+} from "./helpers.js";
 import {
     type CheerioSelector,
     type Filter,
     getLimit,
     isFilter,
+    parsePosition,
 } from "./positionals.js";
 
 const adapter = { ...DomUtils, isTag };
 
-const UNIVERSAL_SELECTOR: Selector = {
-    namespace: null,
-    type: SelectorType.Universal,
-};
 const SCOPE_PSEUDO: Selector = {
     data: null,
     name: "scope",
@@ -313,15 +319,132 @@ export function select(
         return find(root, selector, limit);
     }
 
-    const [plain, filtered] = groupSelectors(parse(selector));
+    return selectParsed(parse(selector), root, options, limit);
+}
+
+/**
+ * Select the elements matching `selector` inside those matching `context`,
+ * like jQuery's `$(selector, context)`, where either string can be a selector
+ * list. Unless one of them is, this is `select()` with the two strings joined
+ * by a space. A context part can end in a combinator (`#a >`), and a selector
+ * part can start with one (`+ ul`). Positional pseudos such as `:first` count
+ * once over the whole result, not per context element or part. `:scope` is
+ * `options.context`, else the roots, as in `select()`.
+ * @param selector - Selector used to match elements.
+ * @param context - Selector for the elements to search in.
+ * @param root - Root node or node list to search from.
+ * @param options - Options that control this operation.
+ * @returns The matching elements, in document order.
+ */
+export function selectInContext(
+    selector: string,
+    context: string,
+    root: AnyNode | AnyNode[],
+    options: Options = {},
+): Element[] {
+    const [selectorGroups, contextGroups] = [selector, context].map((text) => {
+        try {
+            return parse(text);
+        } catch (error) {
+            // A selector of only comments doesn't parse, but with ` *` it reads `*`.
+            try {
+                if (parse(`${text} *`).flat().length === 1) return [];
+            } catch {
+                // Not blank: report the error for the caller's selector.
+            }
+            throw error;
+        }
+    });
+
+    if (
+        contextGroups.length === 0 ||
+        (contextGroups.length < 2 && selectorGroups.length < 2)
+    ) {
+        return select(`${context} ${selector}`, root, options);
+    }
+
+    // A context part ends in a combinator, by default the descendant one.
+    const types = contextGroups.map((group) => {
+        const last = group.at(-1);
+        if (last === undefined || !isTraversal(last)) {
+            return SelectorType.Descendant;
+        }
+        group.pop();
+        // A bare combinator (`>`) starts at the scope. Without relative selectors it stays, to be rejected.
+        if (group.length === 0) {
+            group.push(
+                options.relativeSelector === false ? last : SCOPE_PSEUDO,
+            );
+        }
+        return last.type;
+    });
+    // The roots in document order.
+    const nodes = Array.isArray(root) ? DomUtils.uniqueSort(root) : root;
+    // Join a selector part to every context part.
+    function join(group: Selector[]): Selector[][] {
+        return contextGroups.map((part, index) =>
+            copy(link(part, types[index], group)),
+        );
+    }
+    const [plain, positional] = groupSelectors(selectorGroups);
+    const results = positional.map((group) => {
+        // The first positional counts over the matches in all context parts.
+        const index = group.findIndex((token) => isFilter(token));
+        const before = group.slice(0, index);
+        const last = before.at(-1);
+        if (last === undefined || isTraversal(last)) {
+            before.push(UNIVERSAL_SELECTOR);
+        }
+        const { name, data } = group[index] as CheerioSelector;
+        const limit = getLimit(
+            name,
+            parsePosition(data),
+            Number.POSITIVE_INFINITY,
+        );
+        const [inPlain, inPositional] = groupSelectors(join(before)).map(
+            (groups) => selectParsed(groups, nodes, options, limit),
+        );
+        return findFilterElements(
+            merge([inPlain, inPositional]),
+            group.slice(index),
+            {
+                ...options,
+                // After a positional, nested selectors aren't scoped, and a positional `:not()` counts over the elements found.
+                ...(inPositional.length > 0 && {
+                    relativeSelector: false,
+                    shouldScopeToElements: true,
+                }),
+            },
+            false,
+            Number.POSITIVE_INFINITY,
+        );
+    });
+    return merge([
+        selectParsed(plain.flatMap(join), nodes, options),
+        ...results,
+    ]);
+}
+
+function selectParsed(
+    selectors: Selector[][],
+    root: AnyNode | AnyNode[],
+    options: FilterOptions,
+    limit = Number.POSITIVE_INFINITY,
+): Element[] {
+    const [plain, filtered] = groupSelectors(selectors);
 
     const results: Element[][] = filtered.map((sel) =>
         findFilterElements(root, sel, options, true, limit),
     );
 
-    // Plain selectors can be queried in a single go
-    if (plain.length > 0) {
-        results.push(findElements(root, plain, options, limit));
+    // Plain selectors can be queried in a single go. `+` or `~` at the scope adds the roots' next siblings, which the others must not reach.
+    for (const shouldReachSiblings of [true, false]) {
+        const groups = plain.filter(
+            (group) => isAtSiblings(group) === shouldReachSiblings,
+        );
+        if (groups.length > 0) {
+            results.push(findElements(root, groups, options, limit));
+        }
     }
 
     if (results.length === 0) {
@@ -384,9 +507,7 @@ function findFilterElements(
                 ? totalLimit
                 : Number.POSITIVE_INFINITY;
 
-        const position =
-            // eslint-disable-next-line unicorn/prefer-number-coercion -- Preserve integer-prefix parsing of selector arguments.
-            Number.parseInt(positional?.data ?? "", 10);
+        const position = parsePosition(positional?.data);
 
         /*
          * Set the number of elements to retrieve.
@@ -448,11 +569,7 @@ function findFilterElements(
                 next++;
             }
 
-            const { type } = selector[next];
-            if (
-                type === SelectorType.Sibling ||
-                type === SelectorType.Adjacent
-            ) {
+            if (isSibling(selector[next].type)) {
                 // If we have a sibling traversal, we need to also look at the siblings.
                 root = DomUtils.removeSubsets(appendNextSiblings(result));
             }

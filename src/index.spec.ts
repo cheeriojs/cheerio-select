@@ -445,4 +445,11 @@ describe("index", () => {
             paragraphs.slice(0, 2),
         );
     });
+
+    it("should search the next siblings of the root only after a leading sibling combinator", () => {
+        const siblings = parseDocument("<b></b><p><i></i></p>");
+        const [root] = select("b", siblings);
+
+        expect(select("i, + p", root)).toStrictEqual(select("p", siblings));
+    });
 });
