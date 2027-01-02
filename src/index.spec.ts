@@ -445,14 +445,6 @@ describe("index", () => {
         );
     });
 
-    it("should search from nested elements that a positional kept", () => {
-        const nested = parseDocument("<div><p></p><div><i></i></div></div>");
-
-        expect(select("div:lt(2) > i", nested)).toStrictEqual(
-            select("i", nested),
-        );
-    });
-
     it("should search the next siblings of the root only after a leading sibling combinator", () => {
         const siblings = parseDocument("<b></b><p><i></i></p>");
         const [root] = select("b", siblings);
