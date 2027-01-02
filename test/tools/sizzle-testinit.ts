@@ -47,16 +47,6 @@ export function loadDocument(): SimpleDocument {
 }
 
 /**
- * Returns an array of elements with the given IDs
- * @param ids - Array of IDs to query for
- * @example q("main", "foo", "bar")
- * @returns [<div id="main">, <span id="foo">, <input id="bar">]
- */
-export function q(...ids: string[]): Element[] {
-    return ids.map((id) => document.getElementById(id));
-}
-
-/**
  * Asserts that a select matches the given IDs
  * @param selector - Selector
  * @param expectedIds - Array of ids to construct what is expected
